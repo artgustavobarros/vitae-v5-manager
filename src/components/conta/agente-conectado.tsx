@@ -17,14 +17,16 @@ import {
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
 import { Label } from '#/components/ui/label'
+import { Textarea } from '#/components/ui/textarea'
 import { gerarTokenAgente, revogarTokenAgente } from '#/server/token-agente'
 
-/** Conexão de um agente do Narrador ao endpoint MCP, autorizada por Token de Agente. */
+/** Conexão do Agente do Narrador à API REST, autorizada por Token de Agente. */
 export function AgenteConectado({ conectado }: { conectado: boolean }) {
   const router = useRouter()
   const [token, setToken] = useState('')
   const [ocupado, setOcupado] = useState(false)
-  const endereco = typeof window === 'undefined' ? '/api/mcp' : `${window.location.origin}/api/mcp`
+  const endereco = typeof window === 'undefined' ? '/api/agente' : `${window.location.origin}/api/agente`
+  const instrucao = `Para mexer no Vitae (Antagonistas, Pré-Combates, Combate e Relógios), leia antes GET ${endereco} com o cabeçalho Authorization: Bearer $VITAE_TOKEN e siga o guia.`
 
   async function executar(acao: () => Promise<void>) {
     setOcupado(true)
@@ -42,7 +44,7 @@ export function AgenteConectado({ conectado }: { conectado: boolean }) {
       <div className="flex flex-col gap-2">
         <h2 className="font-serif text-2xl">Agente</h2>
         <p className="text-sm text-muted-foreground">
-          Conecte seu agente do OpenBot (ou outro cliente MCP) para criar Modelos, Pré-Combates, Combates e Relógios por você.
+          Conecte seu agente do OpenBot para criar Modelos, Pré-Combates, Combates e Relógios por você.
           O agente age como o Narrador, com as mesmas regras do site. Fichas de Personagem ficam fora do alcance dele.
         </p>
         <p className="text-sm">{conectado ? 'Há um Token de Agente ativo.' : 'Nenhum agente conectado.'}</p>
@@ -54,25 +56,23 @@ export function AgenteConectado({ conectado }: { conectado: boolean }) {
             Copie agora: o token não aparece de novo. Ao recarregar a página, só gerando outro.
           </p>
           <ol className="flex list-decimal flex-col gap-1 pl-4 text-sm">
-            <li>No OpenBot, abra Connections e escolha Add custom MCP.</li>
-            <li>Cole o endereço do servidor.</li>
-            <li>Quando ele pedir uma chave, cole o Token de Agente. Deixe o Key header em branco.</li>
-            <li>Dê as ferramentas do Vitae ao Bot que vai montar as lutas.</li>
+            <li>Guarde o token nos segredos do OpenBot com o nome VITAE_TOKEN.</li>
+            <li>Cole a instrução abaixo no Bot que vai montar as lutas.</li>
           </ol>
-          <div className="grid gap-2">
-            <Label htmlFor="endereco-agente">Endereço do servidor</Label>
-            <div className="flex gap-2">
-              <Input id="endereco-agente" value={endereco} readOnly onFocus={(e) => e.currentTarget.select()} />
-              <Button variant="outline" size="icon" aria-label="Copiar endereço" disabled={ocupado} onClick={() => copiar(endereco, 'Endereço copiado')}><Copy className="size-4" /></Button>
-            </div>
-          </div>
           <div className="grid gap-2">
             <Label htmlFor="token-agente">Token de Agente</Label>
             <div className="flex gap-2">
               <Input id="token-agente" value={token} readOnly onFocus={(e) => e.currentTarget.select()} />
               <Button variant="outline" size="icon" aria-label="Copiar token" disabled={ocupado} onClick={() => copiar(token, 'Token copiado')}><Copy className="size-4" /></Button>
             </div>
-            <p className="text-xs text-muted-foreground">Em outros clientes MCP, envie o token no cabeçalho Authorization: Bearer.</p>
+          </div>
+          <div className="grid gap-2">
+            <Label htmlFor="instrucao-agente">Instrução para o Bot</Label>
+            <Textarea id="instrucao-agente" value={instrucao} readOnly onFocus={(e) => e.currentTarget.select()} />
+            <div>
+              <Button variant="outline" disabled={ocupado} onClick={() => copiar(instrucao, 'Instrução copiada')}><Copy className="size-4" />Copiar instrução</Button>
+            </div>
+            <p className="text-xs text-muted-foreground">O guia em {endereco} lista as operações e explica como chamar cada uma.</p>
           </div>
         </div>
       )}

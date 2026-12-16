@@ -70,14 +70,15 @@ describe('Telas de acesso pelo Google', () => {
     expect(document.body.textContent).not.toContain('Nome de usuário')
   })
 
-  it('conecta um agente mostrando endereço e token para o Add custom MCP', async () => {
+  it('conecta um agente mostrando o token e a instrução com o guia da API', async () => {
     const token = `vitae_${'a'.repeat(43)}`
     vi.mocked(gerarTokenAgente).mockResolvedValue({ token })
     await montar('/conta')
     await page.getByRole('button', { name: 'Conectar agente' }).click()
     await expect.element(page.getByRole('textbox', { name: 'Token de Agente' })).toHaveValue(token)
-    await expect.element(page.getByRole('textbox', { name: 'Endereço do servidor' })).toHaveValue(`${window.location.origin}/api/mcp`)
-    await expect.element(page.getByText(/Connections e escolha Add custom MCP/)).toBeVisible()
+    await expect.element(page.getByRole('textbox', { name: 'Instrução para o Bot' }))
+      .toHaveValue(expect.stringContaining(`GET ${window.location.origin}/api/agente com o cabeçalho Authorization: Bearer $VITAE_TOKEN`))
+    expect(document.body.textContent).toContain('VITAE_TOKEN')
   })
 
   it('pede confirmação antes de desconectar o agente ativo', async () => {

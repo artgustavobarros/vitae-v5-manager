@@ -66,7 +66,7 @@ export const linkPublico = pgTable('link_publico', {
   atualizadoEm: timestamp('atualizado_em', { withTimezone: true }).notNull().defaultNow(),
 })
 
-/** Token de Agente: autoriza um agente do Narrador no endpoint MCP; guarda só o hash SHA-256. */
+/** Token de Agente: autoriza o Agente do Narrador na API /api/agente; guarda só o hash SHA-256. */
 export const tokenAgente = pgTable('token_agente', {
   id: text().primaryKey(),
   tokenHash: text('token_hash'),

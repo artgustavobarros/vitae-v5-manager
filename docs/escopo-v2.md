@@ -57,11 +57,12 @@ Escopo vigente: uma única Crônica presencial, administrada exclusivamente pelo
 
 ## Agente do Narrador
 
-- O Narrador pode conectar um agente próprio pelo endpoint MCP `POST /api/mcp`, em produção. Decisão em `docs/adr/0003-agente-do-narrador-via-mcp.md`.
-- Em **Configurações** (`/conta`), **Conectar agente** gera o Token de Agente e mostra o endereço do servidor e os passos do OpenBot. O token aparece uma única vez; gerar outro desconecta o anterior; **Desconectar agente** revoga após confirmação.
-- No OpenBot, o Narrador usa **Connections → Add custom MCP** com o endereço e, quando pedida a chave, cola o token, sem Key header. O OpenBot sonda o endereço sem credencial; o 401 sem desafio OAuth, com `/.well-known` em 404, o faz pedir a chave e enviá-la como `Authorization: Bearer`. O OpenBot só aceita endereços https públicos.
+- O Narrador pode conectar um agente próprio (OpenBot) pela API REST em `/api/agente`, em produção. Decisão em `docs/adr/0003-agente-do-narrador-via-api.md`.
+- `GET /api/agente` devolve o guia em Markdown; `GET /api/agente/<operacao>` detalha campos e exemplo; `POST /api/agente/<operacao>` executa. Toda chamada usa `Authorization: Bearer <Token de Agente>`.
+- Em **Configurações** (`/conta`), **Conectar agente** gera o Token de Agente e mostra a instrução para o Bot, que cita o segredo `VITAE_TOKEN`. O token aparece uma única vez; gerar outro desconecta o anterior; **Desconectar agente** revoga após confirmação.
 - O agente age como o Narrador, com as mesmas validações, regras e eventos de tempo real do site. Telas abertas atualizam sozinhas quando ele altera Combate ou Relógios.
-- Ferramentas: `guia_vitae` (termos e fluxo, para clientes que não repassam as instruções do servidor); listar, ver e salvar Modelos; listar, ver, salvar e excluir Pré-Combates; listar Personagens ativos; ver, iniciar, ampliar, reordenar e encerrar o Combate, aplicar dano a Inimigos, alternar condições, revelar Vitalidade e passar turno; listar, salvar e mover Relógios.
+- Operações: listar, ver e salvar Modelos; listar, ver, salvar e excluir Pré-Combates; listar Personagens ativos; ver, iniciar, ampliar, reordenar e encerrar o Combate, aplicar dano a Inimigos, alternar condições, revelar Vitalidade e passar turno; listar, salvar e mover Relógios.
+- Excluir Pré-Combate, encerrar Combate e iniciar Combate com outro ativo exigem `"confirmar": true` (sem ele, 409).
 - Fora do alcance: Fichas de Personagem, exclusão de Modelos, retirada de Relógios, Rolagens e link público.
 - Salvar um Pré-Combate exige que todos os Inimigos apontem para Modelos existentes, também pela interface.
 
