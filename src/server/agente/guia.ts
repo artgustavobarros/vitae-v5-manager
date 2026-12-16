@@ -9,11 +9,13 @@ import { OPERACOES, type GrupoOperacao, type Operacao } from './operacoes'
 
 const GRUPOS: GrupoOperacao[] = ['Antagonistas', 'Pré-Combates', 'Combate', 'Relógios']
 
-export function gerarIndiceGuia(base: string): string {
+export function gerarIndiceGuia(base: string, nomeAgente: string): string {
   const linhas = [
     '# API do Agente do Vitae',
     '',
     'Vitae gerencia a Crônica de Vampiro: A Máscara 5ª Edição. Você age como o Narrador, com as mesmas regras do site. Escreva em PT-BR.',
+    '',
+    `Você está conectado como o agente **${nomeAgente.replace(/[*_`\\[\]]/g, '')}**.`,
     '',
     '## Como chamar',
     '',

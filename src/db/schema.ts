@@ -66,11 +66,16 @@ export const linkPublico = pgTable('link_publico', {
   atualizadoEm: timestamp('atualizado_em', { withTimezone: true }).notNull().defaultNow(),
 })
 
-/** Token de Agente: autoriza o Agente do Narrador na API /api/agente; guarda só o hash SHA-256. */
+/**
+ * Token de Agente: autoriza um Agente do Narrador na API /api/agente. Cada agente tem
+ * nome próprio e token próprio; só o hash SHA-256 é guardado.
+ */
 export const tokenAgente = pgTable('token_agente', {
-  id: text().primaryKey(),
-  tokenHash: text('token_hash'),
-  atualizadoEm: timestamp('atualizado_em', { withTimezone: true }).notNull().defaultNow(),
+  id: text().primaryKey().$defaultFn(() => crypto.randomUUID()),
+  nome: text().notNull().unique(),
+  tokenHash: text('token_hash').notNull().unique(),
+  criadoEm: timestamp('criado_em', { withTimezone: true }).notNull().defaultNow(),
+  ultimoUsoEm: timestamp('ultimo_uso_em', { withTimezone: true }),
 })
 
 export const statusPersonagem = pgEnum('status_personagem', STATUS_PERSONAGEM)

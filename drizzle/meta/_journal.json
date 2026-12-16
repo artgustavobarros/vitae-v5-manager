@@ -232,6 +232,13 @@
       "when": 1797440619504,
       "tag": "0032_token-agente",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797444709363,
+      "tag": "0033_agentes-nomeados",
+      "breakpoints": true
     }
   ]
 }

@@ -5,7 +5,7 @@ import { atenderGuia, atenderOperacao } from './http'
 import { OPERACOES } from './operacoes'
 
 const TOKEN = `vitae_${'a'.repeat(43)}`
-const validar = async (token: string) => token === TOKEN
+const validar = async (token: string) => (token === TOKEN ? { id: 'agente-1', nome: 'Forja de lutas' } : null)
 const BASE = 'http://localhost/api/agente'
 
 function pedido(caminho: string, opcoes: { metodo?: string; corpo?: string; token?: string | null } = {}) {
@@ -38,6 +38,7 @@ describe('API REST do Agente', () => {
     expect(resposta.headers.get('content-type')).toContain('text/markdown')
     const guia = await resposta.text()
     expect(guia).toContain(`POST ${BASE}/<operacao>`)
+    expect(guia).toContain('conectado como o agente **Forja de lutas**')
     for (const op of OPERACOES) expect(guia).toContain(`\`${op.nome}\``)
     expect(guia).not.toContain('excluir_antagonista')
   })
