@@ -225,6 +225,13 @@
       "when": 1794701214292,
       "tag": "0031_titulo_publico_relogio",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1797440619504,
+      "tag": "0032_token-agente",
+      "breakpoints": true
     }
   ]
 }

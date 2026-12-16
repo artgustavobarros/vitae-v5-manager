@@ -4,7 +4,7 @@ import { z } from 'zod'
 
 import { db } from '#/db'
 import { modeloAntagonista } from '#/db/schema'
-import { normalizarEspecialAntagonista, type ModeloAntagonista } from '#/domain/bestiario'
+import type { ModeloAntagonista } from '#/domain/bestiario'
 import {
   edicaoModeloBestiarioSchema,
   revisaoModeloSchema,
@@ -12,6 +12,7 @@ import {
   type RevisaoModelo,
 } from '#/domain/revisao-bestiario'
 import {
+  carregarModeloBestiarioNoBanco,
   concluirRevisaoBestiarioNoBanco,
   listarModelosBestiarioNoBanco,
   listarModelosParaRevisaoNoBanco,
@@ -27,30 +28,7 @@ export const listarModelosBestiario = createServerFn({ method: 'GET' })
 export const carregarModeloBestiario = createServerFn({ method: 'GET' })
   .middleware([exigirNarrador])
   .validator(z.object({ id: z.string().uuid() }))
-  .handler(async ({ data }: { data: { id: string } }): Promise<ModeloAntagonista | null> => {
-    const [linha] = await db
-      .select()
-      .from(modeloAntagonista)
-      .where(eq(modeloAntagonista.id, data.id))
-
-    if (!linha) return null
-
-    return {
-      id: linha.id,
-      nome: linha.nome,
-      categoria: linha.categoria,
-      etiquetas: linha.etiquetas,
-      paradaFisico: linha.paradaFisico,
-      paradaSocial: linha.paradaSocial,
-      paradaMental: linha.paradaMental,
-      vitalidade: linha.vitalidade,
-      vontade: linha.vontade,
-      paradasExcepcionais: linha.paradasExcepcionais,
-      especiais: linha.especiais.map(normalizarEspecialAntagonista),
-      notas: linha.notas,
-      fichaCompleta: linha.fichaCompleta,
-    }
-  })
+  .handler(({ data }: { data: { id: string } }): Promise<ModeloAntagonista | null> => carregarModeloBestiarioNoBanco(data.id))
 
 export const salvarModeloBestiario = createServerFn({ method: 'POST' })
   .middleware([exigirNarrador])

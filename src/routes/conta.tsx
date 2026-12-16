@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 
 import { BarraApp } from '#/components/barra-app'
+import { AgenteConectado } from '#/components/conta/agente-conectado'
 import { Alert, AlertDescription } from '#/components/ui/alert'
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
@@ -34,6 +35,7 @@ function Conta() {
             O acesso é somente pelo Google. Para mudar sua senha, use as configurações da sua conta Google.
           </p>
         </section>
+        <AgenteConectado conectado={conta.agenteConectado} />
       </div>
     </main>
   )

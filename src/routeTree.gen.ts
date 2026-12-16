@@ -15,6 +15,7 @@ import { Route as ContaRouteImport } from './routes/conta'
 import { Route as EntrarRouteImport } from './routes/entrar'
 import { Route as ParadasRouteImport } from './routes/paradas'
 import { Route as RelogiosRouteImport } from './routes/relogios'
+import { Route as ApiMcpRouteImport } from './routes/api/mcp'
 import { Route as ApiTempoRealRouteImport } from './routes/api/tempo-real'
 import { Route as ExperimentosFerimentosRouteImport } from './routes/experimentos/ferimentos'
 import { Route as ExperimentosTalismasRouteImport } from './routes/experimentos/talismas'
@@ -63,6 +64,11 @@ const ParadasRoute = ParadasRouteImport.update({
 const RelogiosRoute = RelogiosRouteImport.update({
   id: '/relogios',
   path: '/relogios',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiMcpRoute = ApiMcpRouteImport.update({
+  id: '/api/mcp',
+  path: '/api/mcp',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiTempoRealRoute = ApiTempoRealRouteImport.update({
@@ -171,6 +177,7 @@ export interface FileRoutesByFullPath {
   '/entrar': typeof EntrarRoute
   '/paradas': typeof ParadasRoute
   '/relogios': typeof RelogiosRoute
+  '/api/mcp': typeof ApiMcpRoute
   '/api/tempo-real': typeof ApiTempoRealRoute
   '/experimentos/ferimentos': typeof ExperimentosFerimentosRoute
   '/experimentos/talismas': typeof ExperimentosTalismasRoute
@@ -198,6 +205,7 @@ export interface FileRoutesByTo {
   '/entrar': typeof EntrarRoute
   '/paradas': typeof ParadasRoute
   '/relogios': typeof RelogiosRoute
+  '/api/mcp': typeof ApiMcpRoute
   '/api/tempo-real': typeof ApiTempoRealRoute
   '/experimentos/ferimentos': typeof ExperimentosFerimentosRoute
   '/experimentos/talismas': typeof ExperimentosTalismasRoute
@@ -226,6 +234,7 @@ export interface FileRoutesById {
   '/entrar': typeof EntrarRoute
   '/paradas': typeof ParadasRoute
   '/relogios': typeof RelogiosRoute
+  '/api/mcp': typeof ApiMcpRoute
   '/api/tempo-real': typeof ApiTempoRealRoute
   '/experimentos/ferimentos': typeof ExperimentosFerimentosRoute
   '/experimentos/talismas': typeof ExperimentosTalismasRoute
@@ -255,6 +264,7 @@ export interface FileRouteTypes {
     | '/entrar'
     | '/paradas'
     | '/relogios'
+    | '/api/mcp'
     | '/api/tempo-real'
     | '/experimentos/ferimentos'
     | '/experimentos/talismas'
@@ -282,6 +292,7 @@ export interface FileRouteTypes {
     | '/entrar'
     | '/paradas'
     | '/relogios'
+    | '/api/mcp'
     | '/api/tempo-real'
     | '/experimentos/ferimentos'
     | '/experimentos/talismas'
@@ -309,6 +320,7 @@ export interface FileRouteTypes {
     | '/entrar'
     | '/paradas'
     | '/relogios'
+    | '/api/mcp'
     | '/api/tempo-real'
     | '/experimentos/ferimentos'
     | '/experimentos/talismas'
@@ -337,6 +349,7 @@ export interface RootRouteChildren {
   EntrarRoute: typeof EntrarRoute
   ParadasRoute: typeof ParadasRoute
   RelogiosRoute: typeof RelogiosRoute
+  ApiMcpRoute: typeof ApiMcpRoute
   ApiTempoRealRoute: typeof ApiTempoRealRoute
   ExperimentosFerimentosRoute: typeof ExperimentosFerimentosRoute
   ExperimentosTalismasRoute: typeof ExperimentosTalismasRoute
@@ -398,6 +411,13 @@ declare module '@tanstack/react-router' {
       path: '/relogios'
       fullPath: '/relogios'
       preLoaderRoute: typeof RelogiosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/mcp': {
+      id: '/api/mcp'
+      path: '/api/mcp'
+      fullPath: '/api/mcp'
+      preLoaderRoute: typeof ApiMcpRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/tempo-real': {
@@ -557,6 +577,7 @@ const rootRouteChildren: RootRouteChildren = {
   EntrarRoute: EntrarRoute,
   ParadasRoute: ParadasRoute,
   RelogiosRoute: RelogiosRoute,
+  ApiMcpRoute: ApiMcpRoute,
   ApiTempoRealRoute: ApiTempoRealRoute,
   ExperimentosFerimentosRoute: ExperimentosFerimentosRoute,
   ExperimentosTalismasRoute: ExperimentosTalismasRoute,

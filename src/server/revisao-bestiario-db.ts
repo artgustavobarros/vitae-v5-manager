@@ -37,6 +37,11 @@ export async function listarModelosBestiarioNoBanco(banco: BancoBestiario = db):
   return linhas.map((linha) => modeloAntagonistaSchema.parse(normalizarLinhaModelo(linha)))
 }
 
+export async function carregarModeloBestiarioNoBanco(id: string, banco: Pick<BancoBestiario, 'select'> = db): Promise<ModeloAntagonista | null> {
+  const [linha] = await banco.select().from(modeloAntagonista).where(eq(modeloAntagonista.id, id))
+  return linha ? modeloAntagonistaSchema.parse(normalizarLinhaModelo(linha)) : null
+}
+
 export async function listarModelosParaRevisaoNoBanco(banco: BancoBestiario = db) {
   const linhas = await banco.select().from(modeloAntagonista).orderBy(asc(modeloAntagonista.nome))
   return linhas.map(paraRevisao)

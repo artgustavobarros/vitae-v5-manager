@@ -55,6 +55,15 @@ Escopo vigente: uma única Crônica presencial, administrada exclusivamente pelo
 - Zero e total não encerram nem retiram um Relógio; o valor não ultrapassa os limites.
 - Descrição, perigo e Efeitos antigos permanecem armazenados, mas não aparecem nem disparam avisos.
 
+## Agente do Narrador
+
+- O Narrador pode conectar um agente próprio pelo endpoint MCP `POST /api/mcp`, em produção. Decisão em `docs/adr/0003-agente-do-narrador-via-mcp.md`.
+- Em **Configurações** (`/conta`), **Conectar agente** gera o Token de Agente e mostra o comando do Claude Code. O token aparece uma única vez; gerar outro desconecta o anterior; **Desconectar agente** revoga após confirmação.
+- O agente age como o Narrador, com as mesmas validações, regras e eventos de tempo real do site. Telas abertas atualizam sozinhas quando ele altera Combate ou Relógios.
+- Ferramentas: listar, ver e salvar Modelos; listar, ver, salvar e excluir Pré-Combates; listar Personagens ativos; ver, iniciar, ampliar, reordenar e encerrar o Combate, aplicar dano a Inimigos, alternar condições, revelar Vitalidade e passar turno; listar, salvar e mover Relógios.
+- Fora do alcance: Fichas de Personagem, exclusão de Modelos, retirada de Relógios, Rolagens e link público.
+- Salvar um Pré-Combate exige que todos os Inimigos apontem para Modelos existentes, também pela interface.
+
 ## Atualização e feedback
 
 - Não há notificações, sino, histórico ou alertas automáticos, inclusive de Relógios.
@@ -71,3 +80,4 @@ Escopo vigente: uma única Crônica presencial, administrada exclusivamente pelo
 - Esta limpeza não exige migration nem apaga contas, Fichas, membros ou histórico do banco.
 - Tabelas legadas de convites e notificações, atribuição, Coteries e seus vínculos permanecem inativas, sem uso nos fluxos da aplicação. O registro legado da Crônica permanece somente para compatibilidade de criação.
 - Instalações anteriores à exibição pública precisam da migration `0027_link-publico.sql` e das migrations posteriores já existentes.
+- O agente do Narrador precisa da migration `0032_token-agente.sql`, que só cria a tabela do hash do token.

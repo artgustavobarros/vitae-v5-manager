@@ -4,10 +4,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { page } from 'vitest/browser'
 
 vi.mock('#/server/conta', () => ({ buscarConta: vi.fn() }))
+vi.mock('#/server/token-agente', () => ({ gerarTokenAgente: vi.fn(), revogarTokenAgente: vi.fn() }))
 vi.mock('#/components/barra-app', () => ({ BarraApp: () => null }))
 vi.mock('#/lib/auth-client', () => ({ authClient: { signIn: { social: vi.fn() } } }))
 
 import { authClient } from '#/lib/auth-client'
+import { gerarTokenAgente } from '#/server/token-agente'
 import { Route as Entrar } from '#/routes/entrar'
 import { Route as Conta } from '#/routes/conta'
 import '#/styles.css'
@@ -15,12 +17,12 @@ import '#/styles.css'
 let root: Root | undefined
 let recipiente: HTMLDivElement | undefined
 
-async function montar(caminho: string) {
+async function montar(caminho: string, agenteConectado = false) {
   const raiz = createRootRoute({ component: Outlet })
   const entrar = createRoute({ getParentRoute: () => raiz, path: '/entrar', component: Entrar.options.component })
   const conta = createRoute({
     getParentRoute: () => raiz, path: '/conta', component: Conta.options.component,
-    loader: () => ({ nome: 'Ana da Silva' }),
+    loader: () => ({ nome: 'Ana da Silva', agenteConectado }),
   })
   const router = createRouter({
     routeTree: raiz.addChildren([entrar, conta]),
@@ -66,5 +68,22 @@ describe('Telas de acesso pelo Google', () => {
     expect(document.querySelector('input[type="password"]')).toBeNull()
     expect(document.body.textContent).not.toContain('Desconectar')
     expect(document.body.textContent).not.toContain('Nome de usuário')
+  })
+
+  it('conecta um agente mostrando o token e o comando uma única vez', async () => {
+    const token = `vitae_${'a'.repeat(43)}`
+    vi.mocked(gerarTokenAgente).mockResolvedValue({ token })
+    await montar('/conta')
+    await page.getByRole('button', { name: 'Conectar agente' }).click()
+    await expect.element(page.getByRole('textbox', { name: 'Token de Agente' })).toHaveValue(token)
+    await expect.element(page.getByRole('textbox', { name: 'Comando para o Claude Code' }))
+      .toHaveValue(expect.stringContaining(`/api/mcp --header "Authorization: Bearer ${token}"`))
+  })
+
+  it('pede confirmação antes de desconectar o agente ativo', async () => {
+    await montar('/conta', true)
+    await expect.element(page.getByText('Há um Token de Agente ativo.')).toBeVisible()
+    await page.getByRole('button', { name: 'Desconectar agente' }).click()
+    await expect.element(page.getByRole('alertdialog', { name: 'Desconectar agente?' })).toBeVisible()
   })
 })
