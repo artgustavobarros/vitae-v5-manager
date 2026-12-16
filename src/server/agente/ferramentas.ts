@@ -104,6 +104,13 @@ const idsCondicoes = CONDICOES_COMBATE_V5.map((c) => c.id) as [string, ...string
 export function criarServidorAgente() {
   const servidor = new McpServer({ name: 'vitae', version: '1.0.0' }, { instructions: INSTRUCOES })
 
+  // Nem todo cliente repassa as instruções do servidor ao modelo; a ferramenta garante o acesso.
+  servidor.registerTool('guia_vitae', {
+    title: 'Guia do Vitae',
+    description: 'Leia primeiro: termos da Crônica e o fluxo para montar Modelos, Pré-Combates e Combates.',
+    annotations: { readOnlyHint: true },
+  }, async () => ({ content: [{ type: 'text' as const, text: INSTRUCOES }] }))
+
   // ── Antagonistas ──────────────────────────────────────────────
   servidor.registerTool('listar_antagonistas', {
     title: 'Listar Antagonistas',

@@ -55,7 +55,7 @@ describe('Endpoint MCP do agente', () => {
     const { result } = await chamar('tools/list')
     const nomes = (result.tools as { name: string }[]).map((t) => t.name)
     expect(nomes).toEqual(expect.arrayContaining([
-      'listar_antagonistas', 'ver_antagonista', 'salvar_antagonista',
+      'guia_vitae', 'listar_antagonistas', 'ver_antagonista', 'salvar_antagonista',
       'listar_pre_combates', 'ver_pre_combate', 'salvar_pre_combate', 'excluir_pre_combate',
       'listar_personagens', 'ver_combate', 'iniciar_combate', 'adicionar_ao_combate', 'remover_do_combate',
       'aplicar_dano_inimigo', 'alternar_condicao', 'revelar_vitalidade', 'reordenar_combate', 'passar_turno',
