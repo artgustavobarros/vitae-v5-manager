@@ -2,6 +2,8 @@ import { filtrarCombatePublico } from './exibicao-publica'
 import { describe, expect, it } from 'vitest'
 
 import {
+  exigirOrdemCompleta,
+  exigirParticipanteNoCombate,
   adicionarParticipante,
   alternarCondicaoParticipante,
   alternarRevelarVitalidade,
@@ -499,5 +501,29 @@ describe('Combate - Estado de Saúde e Condições V5', () => {
     // Inimigo ficou incapacitado, turno deve ter avançado automaticamente para o próximo ativo (mockPersonagem2 no índice 2)
     expect(atualizado.turnoAtual).toBe(2)
     expect(atualizado.participantes[1].condicoes).toContain('desacordado')
+  })
+})
+
+describe('Combate - Conferência de participantes', () => {
+  const inimigo = {
+    id: 'guarda', tipo: 'inimigo' as const, nome: 'Guarda', vitalidadeMax: 5,
+    danoVitalidade: { superficial: 0, agravado: 0 }, vontadeMax: 3, danoVontade: { superficial: 0, agravado: 0 },
+    revelarVitalidade: false, paradas: { fisico: 3, social: 2, mental: 2, excepcionais: [] }, especiais: [], notas: '', condicoes: [],
+  }
+  const personagem = { id: 'lucas', tipo: 'personagem' as const, nome: 'Lucas', personagemId: '123e4567-e89b-12d3-a456-426614174000', ehPdn: false, condicoes: [] }
+  const combate = iniciarCombate([personagem, inimigo])
+
+  it('encontra o participante e confere o tipo quando pedido', () => {
+    expect(exigirParticipanteNoCombate(combate, 'guarda', 'inimigo').nome).toBe('Guarda')
+    expect(exigirParticipanteNoCombate(combate, 'lucas').nome).toBe('Lucas')
+    expect(() => exigirParticipanteNoCombate(combate, 'ninguem')).toThrow('Participante não encontrado no combate')
+    expect(() => exigirParticipanteNoCombate(combate, 'lucas', 'inimigo')).toThrow('Lucas não é um Inimigo')
+  })
+
+  it('exige a ordem completa, sem ids repetidos ou desconhecidos', () => {
+    expect(() => exigirOrdemCompleta(combate, ['guarda', 'lucas'])).not.toThrow()
+    expect(() => exigirOrdemCompleta(combate, ['guarda'])).toThrow('Informe todos os participantes')
+    expect(() => exigirOrdemCompleta(combate, ['guarda', 'guarda'])).toThrow('Informe todos os participantes')
+    expect(() => exigirOrdemCompleta(combate, ['guarda', 'lucas', 'x'])).toThrow('Informe todos os participantes')
   })
 })

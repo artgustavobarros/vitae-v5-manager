@@ -15,6 +15,7 @@ import { Route as ContaRouteImport } from './routes/conta'
 import { Route as EntrarRouteImport } from './routes/entrar'
 import { Route as ParadasRouteImport } from './routes/paradas'
 import { Route as RelogiosRouteImport } from './routes/relogios'
+import { Route as ApiAgenteRouteImport } from './routes/api/agente'
 import { Route as ApiTempoRealRouteImport } from './routes/api/tempo-real'
 import { Route as ExperimentosFerimentosRouteImport } from './routes/experimentos/ferimentos'
 import { Route as ExperimentosTalismasRouteImport } from './routes/experimentos/talismas'
@@ -26,6 +27,7 @@ import { Route as NarradorRelogiosRouteImport } from './routes/narrador/relogios
 import { Route as NarradorRolagensRouteImport } from './routes/narrador/rolagens'
 import { Route as NarradorSorteiosRouteImport } from './routes/narrador/sorteios'
 import { Route as PublicoTokenRouteImport } from './routes/publico/$token'
+import { Route as ApiAgenteOperacaoRouteImport } from './routes/api/agente.$operacao'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as NarradorAntagonistasAprovacaoRouteImport } from './routes/narrador/antagonistas_.aprovacao'
 import { Route as NarradorBestiarioAprovacaoRouteImport } from './routes/narrador/bestiario_.aprovacao'
@@ -63,6 +65,11 @@ const ParadasRoute = ParadasRouteImport.update({
 const RelogiosRoute = RelogiosRouteImport.update({
   id: '/relogios',
   path: '/relogios',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAgenteRoute = ApiAgenteRouteImport.update({
+  id: '/api/agente',
+  path: '/api/agente',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiTempoRealRoute = ApiTempoRealRouteImport.update({
@@ -120,6 +127,11 @@ const PublicoTokenRoute = PublicoTokenRouteImport.update({
   path: '/publico/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAgenteOperacaoRoute = ApiAgenteOperacaoRouteImport.update({
+  id: '/$operacao',
+  path: '/$operacao',
+  getParentRoute: () => ApiAgenteRoute,
+} as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
@@ -171,6 +183,7 @@ export interface FileRoutesByFullPath {
   '/entrar': typeof EntrarRoute
   '/paradas': typeof ParadasRoute
   '/relogios': typeof RelogiosRoute
+  '/api/agente': typeof ApiAgenteRouteWithChildren
   '/api/tempo-real': typeof ApiTempoRealRoute
   '/experimentos/ferimentos': typeof ExperimentosFerimentosRoute
   '/experimentos/talismas': typeof ExperimentosTalismasRoute
@@ -182,6 +195,7 @@ export interface FileRoutesByFullPath {
   '/narrador/rolagens': typeof NarradorRolagensRoute
   '/narrador/sorteios': typeof NarradorSorteiosRoute
   '/publico/$token': typeof PublicoTokenRouteWithChildren
+  '/api/agente/$operacao': typeof ApiAgenteOperacaoRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/narrador/antagonistas/aprovacao': typeof NarradorAntagonistasAprovacaoRoute
   '/narrador/bestiario/aprovacao': typeof NarradorBestiarioAprovacaoRoute
@@ -198,6 +212,7 @@ export interface FileRoutesByTo {
   '/entrar': typeof EntrarRoute
   '/paradas': typeof ParadasRoute
   '/relogios': typeof RelogiosRoute
+  '/api/agente': typeof ApiAgenteRouteWithChildren
   '/api/tempo-real': typeof ApiTempoRealRoute
   '/experimentos/ferimentos': typeof ExperimentosFerimentosRoute
   '/experimentos/talismas': typeof ExperimentosTalismasRoute
@@ -209,6 +224,7 @@ export interface FileRoutesByTo {
   '/narrador/rolagens': typeof NarradorRolagensRoute
   '/narrador/sorteios': typeof NarradorSorteiosRoute
   '/publico/$token': typeof PublicoTokenRouteWithChildren
+  '/api/agente/$operacao': typeof ApiAgenteOperacaoRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/narrador/antagonistas/aprovacao': typeof NarradorAntagonistasAprovacaoRoute
   '/narrador/bestiario/aprovacao': typeof NarradorBestiarioAprovacaoRoute
@@ -226,6 +242,7 @@ export interface FileRoutesById {
   '/entrar': typeof EntrarRoute
   '/paradas': typeof ParadasRoute
   '/relogios': typeof RelogiosRoute
+  '/api/agente': typeof ApiAgenteRouteWithChildren
   '/api/tempo-real': typeof ApiTempoRealRoute
   '/experimentos/ferimentos': typeof ExperimentosFerimentosRoute
   '/experimentos/talismas': typeof ExperimentosTalismasRoute
@@ -237,6 +254,7 @@ export interface FileRoutesById {
   '/narrador/rolagens': typeof NarradorRolagensRoute
   '/narrador/sorteios': typeof NarradorSorteiosRoute
   '/publico/$token': typeof PublicoTokenRouteWithChildren
+  '/api/agente/$operacao': typeof ApiAgenteOperacaoRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/narrador/antagonistas_/aprovacao': typeof NarradorAntagonistasAprovacaoRoute
   '/narrador/bestiario_/aprovacao': typeof NarradorBestiarioAprovacaoRoute
@@ -255,6 +273,7 @@ export interface FileRouteTypes {
     | '/entrar'
     | '/paradas'
     | '/relogios'
+    | '/api/agente'
     | '/api/tempo-real'
     | '/experimentos/ferimentos'
     | '/experimentos/talismas'
@@ -266,6 +285,7 @@ export interface FileRouteTypes {
     | '/narrador/rolagens'
     | '/narrador/sorteios'
     | '/publico/$token'
+    | '/api/agente/$operacao'
     | '/api/auth/$'
     | '/narrador/antagonistas/aprovacao'
     | '/narrador/bestiario/aprovacao'
@@ -282,6 +302,7 @@ export interface FileRouteTypes {
     | '/entrar'
     | '/paradas'
     | '/relogios'
+    | '/api/agente'
     | '/api/tempo-real'
     | '/experimentos/ferimentos'
     | '/experimentos/talismas'
@@ -293,6 +314,7 @@ export interface FileRouteTypes {
     | '/narrador/rolagens'
     | '/narrador/sorteios'
     | '/publico/$token'
+    | '/api/agente/$operacao'
     | '/api/auth/$'
     | '/narrador/antagonistas/aprovacao'
     | '/narrador/bestiario/aprovacao'
@@ -309,6 +331,7 @@ export interface FileRouteTypes {
     | '/entrar'
     | '/paradas'
     | '/relogios'
+    | '/api/agente'
     | '/api/tempo-real'
     | '/experimentos/ferimentos'
     | '/experimentos/talismas'
@@ -320,6 +343,7 @@ export interface FileRouteTypes {
     | '/narrador/rolagens'
     | '/narrador/sorteios'
     | '/publico/$token'
+    | '/api/agente/$operacao'
     | '/api/auth/$'
     | '/narrador/antagonistas_/aprovacao'
     | '/narrador/bestiario_/aprovacao'
@@ -337,6 +361,7 @@ export interface RootRouteChildren {
   EntrarRoute: typeof EntrarRoute
   ParadasRoute: typeof ParadasRoute
   RelogiosRoute: typeof RelogiosRoute
+  ApiAgenteRoute: typeof ApiAgenteRouteWithChildren
   ApiTempoRealRoute: typeof ApiTempoRealRoute
   ExperimentosFerimentosRoute: typeof ExperimentosFerimentosRoute
   ExperimentosTalismasRoute: typeof ExperimentosTalismasRoute
@@ -398,6 +423,13 @@ declare module '@tanstack/react-router' {
       path: '/relogios'
       fullPath: '/relogios'
       preLoaderRoute: typeof RelogiosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/agente': {
+      id: '/api/agente'
+      path: '/api/agente'
+      fullPath: '/api/agente'
+      preLoaderRoute: typeof ApiAgenteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/tempo-real': {
@@ -477,6 +509,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PublicoTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/agente/$operacao': {
+      id: '/api/agente/$operacao'
+      path: '/$operacao'
+      fullPath: '/api/agente/$operacao'
+      preLoaderRoute: typeof ApiAgenteOperacaoRouteImport
+      parentRoute: typeof ApiAgenteRoute
+    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
@@ -536,6 +575,18 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface ApiAgenteRouteChildren {
+  ApiAgenteOperacaoRoute: typeof ApiAgenteOperacaoRoute
+}
+
+const ApiAgenteRouteChildren: ApiAgenteRouteChildren = {
+  ApiAgenteOperacaoRoute: ApiAgenteOperacaoRoute,
+}
+
+const ApiAgenteRouteWithChildren = ApiAgenteRoute._addFileChildren(
+  ApiAgenteRouteChildren,
+)
+
 interface PublicoTokenRouteChildren {
   PublicoTokenCombateRoute: typeof PublicoTokenCombateRoute
   PublicoTokenRelogiosRoute: typeof PublicoTokenRelogiosRoute
@@ -557,6 +608,7 @@ const rootRouteChildren: RootRouteChildren = {
   EntrarRoute: EntrarRoute,
   ParadasRoute: ParadasRoute,
   RelogiosRoute: RelogiosRoute,
+  ApiAgenteRoute: ApiAgenteRouteWithChildren,
   ApiTempoRealRoute: ApiTempoRealRoute,
   ExperimentosFerimentosRoute: ExperimentosFerimentosRoute,
   ExperimentosTalismasRoute: ExperimentosTalismasRoute,

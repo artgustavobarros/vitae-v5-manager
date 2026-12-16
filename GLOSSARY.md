@@ -12,6 +12,14 @@ _Avoid_: Mestre, ST, Storyteller, admin
 Pessoa que participa da Crônica e consulta, sem conta, as visões que o Narrador tornou públicas.
 _Avoid_: Player, usuário
 
+**Agente do Narrador**:
+Programa de IA do Narrador conectado ao Vitae pela API do Agente, que executa alterações em nome dele com as mesmas regras do site.
+_Avoid_: Bot, integração, robô
+
+**Token de Agente**:
+Segredo único, gerado e revogado pelo Narrador em Configurações, que autoriza o Agente do Narrador.
+_Avoid_: Chave de API, API key, senha do agente
+
 ## Mundo
 
 **Crônica**:

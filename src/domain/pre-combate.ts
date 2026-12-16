@@ -2,7 +2,8 @@ import { z } from 'zod'
 
 import { especialAntagonistaSchema, paradaExcepcionalSchema, type ModeloAntagonista } from './bestiario'
 import { fichaAntagonistaCompletaSchema } from './ficha-antagonista'
-import { recursosSobrenaturaisSchema } from './poderes-antagonista'
+import { criarInimigoDeModelo, type ParticipanteInimigo } from './combate'
+import { recursosSobrenaturaisSchema, sortearRecursosSobrenaturais } from './poderes-antagonista'
 import { identificadorSchema, LIMITE_ITENS, nomeSchema, textoLongoSchema } from './limites-entrada'
 
 export const paradasCustomizadasPreCombateSchema = z.object({
@@ -57,3 +58,25 @@ export const preCombateSchema = z.object({
 })
 
 export type PreCombate = z.infer<typeof preCombateSchema>
+
+/**
+ * Converte um Pré-Combate em Inimigos prontos para o Combate, como a tela faz ao carregá-lo.
+ * Inimigos sem poderes escolhidos recebem um sorteio, igual à preparação manual.
+ */
+export function montarInimigosDoPreCombate(
+  preCombate: PreCombate,
+  modelos: ModeloAntagonista[],
+  aleatorio: () => number = Math.random,
+): ParticipanteInimigo[] {
+  const porId = new Map(modelos.map((m) => [m.id, m]))
+  return preCombate.inimigos.map((inimigo) => {
+    const base = porId.get(inimigo.modeloId)
+    if (!base) throw new Error(`Modelo não encontrado para ${inimigo.nome}.`)
+    const efetivo = aplicarCustomizacaoAoModelo(base, inimigo)
+    return criarInimigoDeModelo(
+      efetivo,
+      { id: inimigo.id, nome: inimigo.nome },
+      inimigo.recursosSobrenaturais ?? sortearRecursosSobrenaturais(efetivo, {}, aleatorio),
+    )
+  })
+}

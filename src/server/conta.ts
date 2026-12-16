@@ -4,6 +4,7 @@ import { eq } from 'drizzle-orm'
 import { db } from '#/db'
 import { user } from '#/db/schema'
 import { exigirNarrador } from '#/server/sessao'
+import { existeTokenAgenteNoBanco } from '#/server/token-agente-db'
 
 /** Nome exibido na Crônica; a autenticação é gerenciada pela conta Google. */
 export const buscarConta = createServerFn({ method: 'GET' })
@@ -13,5 +14,5 @@ export const buscarConta = createServerFn({ method: 'GET' })
       .select({ nome: user.name })
       .from(user)
       .where(eq(user.id, context.usuario.id))
-    return dados
+    return { ...dados, agenteConectado: await existeTokenAgenteNoBanco() }
   })
