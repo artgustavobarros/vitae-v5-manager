@@ -57,9 +57,11 @@ Escopo vigente: uma única Crônica presencial, administrada exclusivamente pelo
 
 ## Agente do Narrador
 
-- O Narrador pode conectar um agente próprio (OpenBot) pela API REST em `/api/agente`, em produção. Decisão em `docs/adr/0003-agente-do-narrador-via-api.md`.
+- O Narrador pode conectar agentes próprios (OpenBot) pela API REST em `/api/agente`, em produção, vários ao mesmo tempo. Decisão em `docs/adr/0003-agente-do-narrador-via-api.md`.
 - `GET /api/agente` devolve o guia em Markdown; `GET /api/agente/<operacao>` detalha campos e exemplo; `POST /api/agente/<operacao>` executa. Toda chamada usa `Authorization: Bearer <Token de Agente>`.
-- Em **Configurações** (`/conta`), **Conectar agente** gera o Token de Agente e mostra a instrução para o Bot, que cita o segredo `VITAE_TOKEN`. O token aparece uma única vez; gerar outro desconecta o anterior; **Desconectar agente** revoga após confirmação.
+- Em **Configurações** (`/conta`), **Conectar agente** abre um modal que pede o nome do agente (até 60 caracteres, único sem diferenciar maiúsculas) e então mostra o Token de Agente, com botão de copiar, e a instrução para o Bot, que cita o segredo `VITAE_TOKEN`. Ao fechar o modal, o token não pode mais ser visto.
+- A lista de agentes mostra nome, data de conexão e último uso (atualizado no máximo uma vez por minuto). **Desconectar** revoga só aquele agente, após confirmação. O guia da API informa ao agente o nome com que ele está conectado.
+- Cada agente tem o próprio limite de 300 chamadas por minuto.
 - O agente age como o Narrador, com as mesmas validações, regras e eventos de tempo real do site. Telas abertas atualizam sozinhas quando ele altera Combate ou Relógios.
 - Operações: listar, ver e salvar Modelos; listar, ver, salvar e excluir Pré-Combates; listar Personagens ativos; ver, iniciar, ampliar, reordenar e encerrar o Combate, aplicar dano a Inimigos, alternar condições, revelar Vitalidade e passar turno; listar, salvar e mover Relógios.
 - Excluir Pré-Combate, encerrar Combate e iniciar Combate com outro ativo exigem `"confirmar": true` (sem ele, 409).
@@ -82,4 +84,4 @@ Escopo vigente: uma única Crônica presencial, administrada exclusivamente pelo
 - Esta limpeza não exige migration nem apaga contas, Fichas, membros ou histórico do banco.
 - Tabelas legadas de convites e notificações, atribuição, Coteries e seus vínculos permanecem inativas, sem uso nos fluxos da aplicação. O registro legado da Crônica permanece somente para compatibilidade de criação.
 - Instalações anteriores à exibição pública precisam da migration `0027_link-publico.sql` e das migrations posteriores já existentes.
-- O agente do Narrador precisa da migration `0032_token-agente.sql`, que só cria a tabela do hash do token.
+- O agente do Narrador precisa das migrations `0032_token-agente.sql` e `0033_agentes-nomeados.sql`. A segunda preserva o token ativo como o agente "Agente" e descarta o registro de um token revogado.

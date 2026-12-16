@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest'
 import { db } from '#/db'
 import { tokenAgente } from '#/db/schema'
 import {
-  existeTokenAgenteNoBanco,
-  gerarTokenAgenteNoBanco,
+  criarTokenAgenteNoBanco,
   lerTokenBearer,
+  listarAgentesNoBanco,
   revogarTokenAgenteNoBanco,
   validarTokenAgenteNoBanco,
 } from './token-agente-db'
@@ -17,43 +17,63 @@ async function semPersistir(executar: (tx: Parameters<Parameters<typeof db.trans
   } catch (erro) { if (erro !== reverter) throw erro }
 }
 
-describe('Token de Agente persistido', () => {
-  it('gera um token imprevisível, guarda só o hash, substitui o anterior e permite revogação', async () => {
+describe('Tokens de Agente persistidos', () => {
+  it('cria agentes com nome e token próprios, guardando só o hash', async () => {
     await semPersistir(async (tx) => {
-      const primeiro = await gerarTokenAgenteNoBanco('narrador', tx)
-      expect(primeiro).toMatch(/^vitae_[A-Za-z0-9_-]{43}$/)
-      const [armazenado] = await tx.select().from(tokenAgente)
-      expect(armazenado.tokenHash).toMatch(/^[a-f0-9]{64}$/)
-      expect(armazenado.tokenHash).not.toContain(primeiro.slice(6))
-      expect(await existeTokenAgenteNoBanco(tx)).toBe(true)
-      expect(await validarTokenAgenteNoBanco(primeiro, tx)).toBe(true)
+      const forja = await criarTokenAgenteNoBanco('narrador', 'Forja de lutas', tx)
+      const relogios = await criarTokenAgenteNoBanco('narrador', 'Relojoeiro', tx)
+      expect(forja.token).toMatch(/^vitae_[A-Za-z0-9_-]{43}$/)
+      expect(forja.token).not.toBe(relogios.token)
 
-      const segundo = await gerarTokenAgenteNoBanco('narrador', tx)
-      expect(segundo).not.toBe(primeiro)
-      expect(await validarTokenAgenteNoBanco(primeiro, tx)).toBe(false)
-      expect(await validarTokenAgenteNoBanco(segundo, tx)).toBe(true)
+      const linhas = await tx.select().from(tokenAgente)
+      expect(linhas.every((l) => /^[a-f0-9]{64}$/.test(l.tokenHash))).toBe(true)
+      expect(JSON.stringify(linhas)).not.toContain(forja.token.slice(6))
 
-      await revogarTokenAgenteNoBanco('narrador', tx)
-      expect(await validarTokenAgenteNoBanco(segundo, tx)).toBe(false)
-      expect(await existeTokenAgenteNoBanco(tx)).toBe(false)
+      expect(await validarTokenAgenteNoBanco(forja.token, tx)).toEqual({ id: forja.id, nome: 'Forja de lutas' })
+      expect(await validarTokenAgenteNoBanco(relogios.token, tx)).toEqual({ id: relogios.id, nome: 'Relojoeiro' })
     })
   })
 
-  it('recusa formatos inválidos sem consultar outro segredo', async () => {
+  it('lista os agentes sem expor tokens e registra o último uso', async () => {
     await semPersistir(async (tx) => {
-      await gerarTokenAgenteNoBanco('narrador', tx)
-      for (const invalido of ['', 'vitae_', 'vitae_curto', 'x'.repeat(49), `vitae_${'a'.repeat(43)}!`]) {
-        expect(await validarTokenAgenteNoBanco(invalido, tx)).toBe(false)
+      const { token } = await criarTokenAgenteNoBanco('narrador', 'Forja de lutas', tx)
+      expect((await listarAgentesNoBanco(tx)).find((a) => a.nome === 'Forja de lutas')?.ultimoUsoEm).toBeNull()
+      await validarTokenAgenteNoBanco(token, tx)
+      const [agente] = (await listarAgentesNoBanco(tx)).filter((a) => a.nome === 'Forja de lutas')
+      expect(agente.ultimoUsoEm).toBeInstanceOf(Date)
+      expect(Object.keys(agente).sort()).toEqual(['criadoEm', 'id', 'nome', 'ultimoUsoEm'])
+    })
+  })
+
+  it('revoga um agente sem afetar os outros', async () => {
+    await semPersistir(async (tx) => {
+      const forja = await criarTokenAgenteNoBanco('narrador', 'Forja de lutas', tx)
+      const relogios = await criarTokenAgenteNoBanco('narrador', 'Relojoeiro', tx)
+      await revogarTokenAgenteNoBanco('narrador', forja.id, tx)
+      expect(await validarTokenAgenteNoBanco(forja.token, tx)).toBeNull()
+      expect(await validarTokenAgenteNoBanco(relogios.token, tx)).not.toBeNull()
+      expect((await listarAgentesNoBanco(tx)).map((a) => a.nome)).not.toContain('Forja de lutas')
+      await expect(revogarTokenAgenteNoBanco('narrador', forja.id, tx)).rejects.toThrow('Agente não encontrado')
+    })
+  })
+
+  it('exige nome válido e único, sem diferenciar maiúsculas', async () => {
+    await semPersistir(async (tx) => {
+      await criarTokenAgenteNoBanco('narrador', 'Forja de lutas', tx)
+      await expect(criarTokenAgenteNoBanco('narrador', '  forja DE lutas ', tx)).rejects.toThrow('Já existe um agente com esse nome')
+      await expect(criarTokenAgenteNoBanco('narrador', '   ', tx)).rejects.toThrow('Dê um nome ao agente')
+      await expect(criarTokenAgenteNoBanco('narrador', 'x'.repeat(61), tx)).rejects.toThrow('até 60 caracteres')
+    })
+  })
+
+  it('recusa formatos inválidos e outros papéis', async () => {
+    await semPersistir(async (tx) => {
+      const { id } = await criarTokenAgenteNoBanco('narrador', 'Forja de lutas', tx)
+      for (const invalido of ['', 'vitae_', 'vitae_curto', `vitae_${'a'.repeat(43)}!`]) {
+        expect(await validarTokenAgenteNoBanco(invalido, tx)).toBeNull()
       }
-    })
-  })
-
-  it('não deixa outro papel gerar ou revogar o token', async () => {
-    await semPersistir(async (tx) => {
-      const token = await gerarTokenAgenteNoBanco('narrador', tx)
-      await expect(gerarTokenAgenteNoBanco('jogador', tx)).rejects.toThrow('Acesso negado')
-      await expect(revogarTokenAgenteNoBanco('jogador', tx)).rejects.toThrow('Acesso negado')
-      expect(await validarTokenAgenteNoBanco(token, tx)).toBe(true)
+      await expect(criarTokenAgenteNoBanco('jogador', 'Intruso', tx)).rejects.toThrow('Acesso negado')
+      await expect(revogarTokenAgenteNoBanco('jogador', id, tx)).rejects.toThrow('Acesso negado')
     })
   })
 })

@@ -17,7 +17,7 @@ Programa de IA do Narrador conectado ao Vitae pela API do Agente, que executa al
 _Avoid_: Bot, integração, robô
 
 **Token de Agente**:
-Segredo único, gerado e revogado pelo Narrador em Configurações, que autoriza o Agente do Narrador.
+Segredo de um Agente do Narrador, criado com um nome escolhido pelo Narrador em Configurações, visível só no momento da criação e revogável individualmente.
 _Avoid_: Chave de API, API key, senha do agente
 
 ## Mundo

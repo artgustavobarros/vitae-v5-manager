@@ -30,9 +30,9 @@ O app confia somente em `X-Real-IP`, sobrescrito pelo Traefik. Sua porta não po
 ## Agente do Narrador
 
 - `/api/agente` aceita somente `Authorization: Bearer <Token de Agente>`; cookies de sessão não concedem acesso. Sem token válido, responde 401 sem distinguir ausente, inválido ou revogado. O guia também exige o token.
-- O token tem 256 bits aleatórios com prefixo `vitae_`. O banco guarda só o hash SHA-256, comparado em tempo constante. Há um token por vez; gerar outro ou desconectar invalida o anterior imediatamente.
+- Cada agente tem nome e token próprios. O token tem 256 bits aleatórios com prefixo `vitae_` e só aparece no modal de criação; o banco guarda apenas o hash SHA-256, usado na busca (o hash de um segredo de 256 bits não é adivinhável, então a comparação no índice não vaza informação útil). Desconectar invalida só aquele agente, imediatamente.
 - O agente tem os poderes do Narrador nas operações expostas, então o token equivale a uma senha: guarde-o nos segredos do OpenBot e cite só o nome no prompt, nunca o valor. Em caso de vazamento, use **Desconectar agente** em `/conta`.
-- A API usa o limite de 300 chamadas por minuto do Narrador, em contador próprio, além dos limites por IP e de corpo de 1 MiB.
+- Cada agente tem limite próprio de 300 chamadas por minuto, além dos limites por IP e de corpo de 1 MiB. O último uso de cada agente aparece em `/conta`, para identificar um token que não deveria estar ativo.
 
 ## Firewall da VPS
 

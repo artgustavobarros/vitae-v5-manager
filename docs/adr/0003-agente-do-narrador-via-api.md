@@ -12,7 +12,7 @@ O guia sai da mesma lista de operações (`src/server/agente/operacoes.ts`) que 
 
 As operações chamam as mesmas funções de banco (`*-db.ts`) e regras de `src/domain/` que as server functions do site, e emitem os mesmos eventos de tempo real. A lógica que estava dentro dos handlers de Combate e Pré-Combate foi extraída para `combate-db.ts` e `pre-combate-db.ts`.
 
-A autorização é um Token de Agente único, gerado e revogado em `/conta`: 256 bits aleatórios, prefixo `vitae_`, só o hash SHA-256 no banco e exibição única. O Narrador o guarda nos segredos do OpenBot, e o prompt cita só o nome (`VITAE_TOKEN`). O token não abre sessão no site, e a API ignora cookies.
+A autorização é por Token de Agente, um por agente, cada um com nome escolhido pelo Narrador, para saber qual agente está chamando e revogar só um. O token tem 256 bits aleatórios e prefixo `vitae_`; o banco guarda só o hash SHA-256, e o token aparece uma única vez, no modal de criação em `/conta`. O Narrador o guarda nos segredos do OpenBot, e o prompt cita só o nome (`VITAE_TOKEN`). O token não abre sessão no site, e a API ignora cookies.
 
 Operações que descartam algo (`excluir_pre_combate`, `encerrar_combate` e `iniciar_combate` com Combate ativo) respondem 409 sem `"confirmar": true`, e o guia manda perguntar ao Narrador antes.
 
