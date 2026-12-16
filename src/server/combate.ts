@@ -10,6 +10,7 @@ import {
   atualizacaoInimigoSchema,
   avancarTurno,
   definirRevelarCondicao,
+  exigirParticipanteNoCombate,
   participanteCombateSchema,
   removerParticipante,
   reordenarParticipantes,
@@ -140,9 +141,7 @@ export const alternarCondicaoParticipanteCombateServer = createServerFn({ method
   .validator(z.object({ participanteId: identificadorSchema, condicaoId: identificadorSchema }))
   .handler(async ({ data }) => {
     await alterarCombate((atual) => {
-      if (!atual.participantes.some((p) => p.id === data.participanteId)) {
-        throw new Error('Participante não encontrado no combate')
-      }
+      exigirParticipanteNoCombate(atual, data.participanteId)
       return alternarCondicaoParticipante(atual, data.participanteId, data.condicaoId)
     })
     return { ok: true }

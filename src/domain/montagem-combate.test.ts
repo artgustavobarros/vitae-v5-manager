@@ -46,4 +46,12 @@ describe('montarParticipantes', () => {
     expect(() => montarParticipantes({}, { personagens: [], modelos: [], preCombate: null }))
       .toThrow('Informe pelo menos um participante')
   })
+
+  it('não repete o mesmo Personagem', () => {
+    const participantes = montarParticipantes(
+      { personagemIds: [helena.id, helena.id] },
+      { personagens: [helena], modelos: [], preCombate: null },
+    )
+    expect(participantes).toHaveLength(1)
+  })
 })

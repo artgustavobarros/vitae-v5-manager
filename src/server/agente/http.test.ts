@@ -84,4 +84,9 @@ describe('API REST do Agente', () => {
     const confirmado = await executar('excluir_pre_combate', { id, confirmar: true })
     expect(confirmado).toEqual({ status: 422, corpo: { ok: false, erro: 'Pré-Combate não encontrado.' } })
   })
+
+  it('recusa editar um Pré-Combate inexistente em vez de criar outro', async () => {
+    const resposta = await executar('salvar_pre_combate', { preCombate: { id: randomUUID(), nome: 'Fantasma', inimigos: [] } })
+    expect(resposta).toEqual({ status: 422, corpo: { ok: false, erro: 'Pré-Combate não encontrado.' } })
+  })
 })

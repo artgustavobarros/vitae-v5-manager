@@ -449,6 +449,25 @@ export function voltarTurno(combate: Combate): Combate {
   return combate
 }
 
+/** Garante que o participante existe (e, se pedido, que é do tipo certo) antes de alterá-lo. */
+export function exigirParticipanteNoCombate(combate: Combate, participanteId: string, tipo?: ParticipanteCombate['tipo']) {
+  const participante = combate.participantes.find((p) => p.id === participanteId)
+  if (!participante) throw new Error('Participante não encontrado no combate')
+  if (tipo && participante.tipo !== tipo) {
+    throw new Error(`${participante.nome} não é um ${tipo === 'inimigo' ? 'Inimigo' : 'Personagem'}.`)
+  }
+  return participante
+}
+
+/** A nova ordem precisa citar cada participante exatamente uma vez. */
+export function exigirOrdemCompleta(combate: Combate, participanteIdsEmOrdem: string[]) {
+  const atuais = new Set(combate.participantes.map((p) => p.id))
+  const pedidos = new Set(participanteIdsEmOrdem)
+  if (pedidos.size !== participanteIdsEmOrdem.length || pedidos.size !== atuais.size || [...pedidos].some((id) => !atuais.has(id))) {
+    throw new Error('Informe todos os participantes do Combate, cada um uma vez.')
+  }
+}
+
 export function reordenarParticipantes(combate: Combate, participanteIdsEmOrdem: string[]): Combate {
   const atualId = combate.participantes[combate.turnoAtual]?.id
 

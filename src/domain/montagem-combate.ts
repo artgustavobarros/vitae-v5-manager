@@ -34,7 +34,7 @@ export function montarParticipantes(
   const nomes = new Set(nomesExistentes)
   const participantes: ParticipanteCombate[] = []
 
-  for (const id of dados.personagemIds ?? []) {
+  for (const id of new Set(dados.personagemIds ?? [])) {
     const p = fontes.personagens.find((x) => x.id === id)
     if (!p) throw new Error(`Personagem ativo não encontrado: ${id}.`)
     participantes.push({

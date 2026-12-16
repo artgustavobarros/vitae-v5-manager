@@ -10,6 +10,8 @@ import {
   aplicarDanoInimigo,
   avancarTurno,
   CONDICOES_COMBATE_V5,
+  exigirOrdemCompleta,
+  exigirParticipanteNoCombate,
   removerParticipante,
   reordenarParticipantes,
   voltarTurno,
@@ -196,10 +198,13 @@ export const OPERACOES: Operacao[] = [
       { modeloId: UUID_EXEMPLO, nome: 'Capanga #1' },
       { modeloId: UUID_EXEMPLO, nome: 'Chefe dos capangas', vitalidadeMax: 8 },
     ] } },
-    executar: ({ preCombate }) => salvarPreCombateNoBanco({
+    executar: async ({ preCombate }) => {
+      if (preCombate.id && !(await carregarPreCombateNoBanco(preCombate.id))) throw new Error('Pré-Combate não encontrado.')
+      return salvarPreCombateNoBanco({
       ...preCombate,
-      inimigos: preCombate.inimigos.map((i) => ({ ...i, id: i.id ?? randomUUID() })),
-    }),
+        inimigos: preCombate.inimigos.map((i) => ({ ...i, id: i.id ?? randomUUID() })),
+      })
+    },
   }),
   operacao({
     nome: 'excluir_pre_combate', grupo: 'Pré-Combates',
@@ -255,11 +260,14 @@ export const OPERACOES: Operacao[] = [
     nome: 'remover_do_combate', grupo: 'Combate',
     descricao: 'Retira um participante do Combate ativo.',
     entrada: z.object({ participanteId: identificadorSchema }),
-    executar: ({ participanteId }) => alterarCombate((c) => removerParticipante(c, participanteId)),
+    executar: ({ participanteId }) => alterarCombate((c) => {
+      exigirParticipanteNoCombate(c, participanteId)
+      return removerParticipante(c, participanteId)
+    }),
   }),
   operacao({
     nome: 'aplicar_dano_inimigo', grupo: 'Combate',
-    descricao: 'Define o dano TOTAL (não soma) da trilha de um Inimigo: superficial e agravado. Pode adicionar uma condição junto.',
+    descricao: 'Define o dano TOTAL (não soma) da trilha de um Inimigo: superficial e agravado. Pode adicionar uma condição junto. Dano de Personagem fica na Ficha, fora desta API.',
     entrada: z.object({
       participanteId: identificadorSchema,
       trilha: z.enum(['vitalidade', 'vontade']),
@@ -268,15 +276,17 @@ export const OPERACOES: Operacao[] = [
       condicao: z.enum(idsCondicoes).optional(),
     }),
     exemplo: { participanteId: 'id-do-participante', trilha: 'vitalidade', superficial: 2, agravado: 1 },
-    executar: ({ participanteId, trilha, superficial, agravado, condicao }) =>
-      alterarCombate((c) => aplicarDanoInimigo(c, participanteId, trilha, { superficial, agravado }, condicao)),
+    executar: ({ participanteId, trilha, superficial, agravado, condicao }) => alterarCombate((c) => {
+      exigirParticipanteNoCombate(c, participanteId, 'inimigo')
+      return aplicarDanoInimigo(c, participanteId, trilha, { superficial, agravado }, condicao)
+    }),
   }),
   operacao({
     nome: 'alternar_condicao', grupo: 'Combate',
     descricao: `Liga ou desliga uma condição de um participante. Condições: ${CONDICOES_COMBATE_V5.map((c) => `${c.id} (${c.nome})`).join(', ')}.`,
     entrada: z.object({ participanteId: identificadorSchema, condicao: z.enum(idsCondicoes) }),
     executar: ({ participanteId, condicao }) => alterarCombate((c) => {
-      if (!c.participantes.some((p) => p.id === participanteId)) throw new Error('Participante não encontrado no combate')
+      exigirParticipanteNoCombate(c, participanteId)
       return alternarCondicaoParticipante(c, participanteId, condicao)
     }),
   }),
@@ -284,13 +294,19 @@ export const OPERACOES: Operacao[] = [
     nome: 'revelar_vitalidade', grupo: 'Combate',
     descricao: 'Mostra ou oculta a Vitalidade de um Inimigo na exibição pública.',
     entrada: z.object({ participanteId: identificadorSchema, revelar: z.boolean() }),
-    executar: ({ participanteId, revelar }) => alterarCombate((c) => alternarRevelarVitalidade(c, participanteId, revelar)),
+    executar: ({ participanteId, revelar }) => alterarCombate((c) => {
+      exigirParticipanteNoCombate(c, participanteId, 'inimigo')
+      return alternarRevelarVitalidade(c, participanteId, revelar)
+    }),
   }),
   operacao({
     nome: 'reordenar_combate', grupo: 'Combate',
     descricao: 'Define a ordem de turnos com todos os ids de participantes, na nova ordem.',
     entrada: z.object({ ordemIds: z.array(identificadorSchema).max(LIMITE_ITENS) }),
-    executar: ({ ordemIds }) => alterarCombate((c) => reordenarParticipantes(c, ordemIds)),
+    executar: ({ ordemIds }) => alterarCombate((c) => {
+      exigirOrdemCompleta(c, ordemIds)
+      return reordenarParticipantes(c, ordemIds)
+    }),
   }),
   operacao({
     nome: 'passar_turno', grupo: 'Combate',
@@ -325,6 +341,7 @@ export const OPERACOES: Operacao[] = [
     entrada: z.object({ relogio: relogioEntradaSchema }),
     exemplo: { relogio: { nome: 'Caçada da Segunda Inquisição', tituloPublico: 'Sirenes ao longe', total: 6, atual: 0, visivel: true } },
     executar: async ({ relogio }) => {
+      // O agente edita o estado atual: usa a revisão vigente em vez de detectar edição concorrente.
       const anterior = relogio.id ? (await listarRelogiosNoBanco('narrador')).find((r) => r.id === relogio.id) : undefined
       if (relogio.id && !anterior) throw new Error('Relógio não encontrado.')
       const salvo = await salvarRelogioNoBanco('narrador', { ...relogio, id: relogio.id ?? randomUUID() }, anterior?.revisao ?? null)
