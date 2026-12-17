@@ -34,8 +34,9 @@ export const Route = createFileRoute('/paradas')({
   component: PaginaParadas,
 })
 
-const opcoesAtributos = ATRIBUTOS.map((a) => ({ valor: a.id, rotulo: a.nome, grupo: GRUPOS.find((g) => g.id === a.grupo)!.atributos }))
-const opcoesHabilidades = HABILIDADES.map((h) => ({ valor: h.id, rotulo: h.nome, grupo: GRUPOS.find((g) => g.id === h.grupo)!.habilidades }))
+const gruposPorId = Object.fromEntries(GRUPOS.map((g) => [g.id, g])) as Record<(typeof GRUPOS)[number]['id'], (typeof GRUPOS)[number]>
+const opcoesAtributos = ATRIBUTOS.map((a) => ({ valor: a.id, rotulo: a.nome, grupo: gruposPorId[a.grupo].atributos }))
+const opcoesHabilidades = HABILIDADES.map((h) => ({ valor: h.id, rotulo: h.nome, grupo: gruposPorId[h.grupo].habilidades }))
 
 function PaginaParadas() {
   const dados = Route.useLoaderData()

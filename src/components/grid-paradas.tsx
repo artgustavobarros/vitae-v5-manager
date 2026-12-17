@@ -4,7 +4,7 @@ import { isSortable, useSortable } from '@dnd-kit/react/sortable'
 import { useRouter } from '@tanstack/react-router'
 import { cn } from 'cn'
 import { GripVertical, MoreHorizontal, Pencil, Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 
 import { Badge } from '#/components/ui/badge'
@@ -41,6 +41,7 @@ export function GridParadas({ paradas, gerenciaveis, podeReordenar, onEditar, on
   const [locais, setLocais] = useState<ParadaCatalogo[] | null>(null)
   const [salvando, setSalvando] = useState(false)
   const exibidas = locais ?? paradas
+  const idsGerenciaveis = useMemo(() => new Set(gerenciaveis), [gerenciaveis])
   const editavel = podeReordenar
 
   async function salvarOrdem(origemId: string, destinoId: string) {
@@ -76,7 +77,7 @@ export function GridParadas({ paradas, gerenciaveis, podeReordenar, onEditar, on
       }}>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" aria-label="Paradas em grid" aria-busy={salvando}>
         {exibidas.map((parada, indice) => (
-          <CartaoParada key={parada.id} parada={parada} indice={indice} editavel={editavel} salvando={salvando} podeGerenciar={gerenciaveis.includes(parada.id)}
+          <CartaoParada key={parada.id} parada={parada} indice={indice} editavel={editavel} salvando={salvando} podeGerenciar={idsGerenciaveis.has(parada.id)}
             onEditar={onEditar} onExcluir={onExcluir} />
         ))}
       </div>
