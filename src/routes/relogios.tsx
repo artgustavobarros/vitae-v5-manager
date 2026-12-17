@@ -1,6 +1,6 @@
 import { createFileRoute, redirect, useRouter } from '@tanstack/react-router'
 import { Clock3, Plus } from 'lucide-react'
-import { useState } from 'react'
+import { useOptimistic, useState, useTransition } from 'react'
 import { toast } from 'sonner'
 
 import { BarraApp } from '#/components/barra-app'
@@ -30,8 +30,19 @@ function PaginaRelogios() {
   return <TelaRelogios relogios={Route.useLoaderData()} />
 }
 
-export function TelaRelogios({ relogios }: { relogios: RelogioSalvo[] }) {
+type AlteracaoOtimista = { tipo: 'mover'; id: string; delta: -1 | 1 } | { tipo: 'retirar'; id: string }
+
+function aplicarAlteracao(relogios: RelogioSalvo[], alteracao: AlteracaoOtimista) {
+  if (alteracao.tipo === 'retirar') return relogios.filter((r) => r.id !== alteracao.id)
+  return relogios.map((r) => r.id === alteracao.id
+    ? { ...r, atual: Math.max(0, Math.min(r.total, r.atual + alteracao.delta)) }
+    : r)
+}
+
+export function TelaRelogios({ relogios: confirmados }: { relogios: RelogioSalvo[] }) {
   const router = useRouter()
+  const [relogios, alterarOtimista] = useOptimistic(confirmados, aplicarAlteracao)
+  const [pendente, iniciar] = useTransition()
   const [edicao, setEdicao] = useState<{ relogio: ConfiguracaoRelogio; revisao: number | null } | null>(null)
   const [retirada, setRetirada] = useState<Pick<RelogioSalvo, 'id' | 'nome'> | null>(null)
   const [ocupado, setOcupado] = useState(false)
@@ -50,6 +61,19 @@ export function TelaRelogios({ relogios }: { relogios: RelogioSalvo[] }) {
     } catch (erro) {
       toast.error(erro instanceof Error ? erro.message : 'Não foi possível alterar o Relógio.')
     } finally { setOcupado(false) }
+  }
+
+  // Aplica a alteração na tela na hora; ao fim da transição vale o estado confirmado (reverte se falhar).
+  function executarOtimista(alteracao: AlteracaoOtimista, acao: () => Promise<void>) {
+    iniciar(async () => {
+      alterarOtimista(alteracao)
+      try {
+        await acao()
+        await router.invalidate()
+      } catch (erro) {
+        toast.error(erro instanceof Error ? erro.message : 'Não foi possível alterar o Relógio.')
+      }
+    })
   }
 
   async function salvar(dados: ConfiguracaoRelogio) {
@@ -84,11 +108,12 @@ export function TelaRelogios({ relogios }: { relogios: RelogioSalvo[] }) {
             </CardContent>
           </Card>
         ) : (
-          <div className="grid items-start gap-6 md:grid-cols-2 xl:grid-cols-3" aria-busy={ocupado}>
+          <div className="grid items-start gap-6 md:grid-cols-2 xl:grid-cols-3" aria-busy={pendente || ocupado}>
             {relogios.map((relogio) => (
               <CardRelogio key={relogio.id} relogio={relogio} narrador ocupado={ocupado}
                 onEditar={() => setEdicao({ relogio, revisao: relogio.revisao })} onRetirar={() => setRetirada(relogio)}
-                onMover={(delta) => { void executar(async () => { await moverRelogio({ data: { id: relogio.id, delta } }) }) }} />
+                onMover={(delta) => executarOtimista({ tipo: 'mover', id: relogio.id, delta },
+                  async () => { await moverRelogio({ data: { id: relogio.id, delta } }) })} />
             ))}
           </div>
         )}
@@ -106,12 +131,15 @@ export function TelaRelogios({ relogios }: { relogios: RelogioSalvo[] }) {
             <AlertDialogCancel disabled={ocupado}>Cancelar</AlertDialogCancel>
             <AlertDialogAction disabled={ocupado} onClick={(event) => {
               event.preventDefault()
-              if (retirada) void executar(async () => {
-                await retirarRelogio({ data: { id: retirada.id } })
+              if (retirada) {
+                const { id } = retirada
                 setRetirada(null)
-                toast.success('Relógio retirado')
-              })
-            }}>{ocupado ? 'Retirando…' : 'Retirar Relógio'}</AlertDialogAction>
+                executarOtimista({ tipo: 'retirar', id }, async () => {
+                  await retirarRelogio({ data: { id } })
+                  toast.success('Relógio retirado')
+                })
+              }
+            }}>Retirar Relógio</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
