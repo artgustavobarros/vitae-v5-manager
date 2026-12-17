@@ -1,6 +1,6 @@
 import { createFileRoute, redirect, useRouter } from '@tanstack/react-router'
 import { Info, Plus, Search } from 'lucide-react'
-import { useState } from 'react'
+import { useOptimistic, useState, useTransition } from 'react'
 import { toast } from 'sonner'
 
 import { BarraApp } from '#/components/barra-app'
@@ -38,8 +38,17 @@ const opcoesAtributos = ATRIBUTOS.map((a) => ({ valor: a.id, rotulo: a.nome, gru
 const opcoesHabilidades = HABILIDADES.map((h) => ({ valor: h.id, rotulo: h.nome, grupo: GRUPOS.find((g) => g.id === h.grupo)!.habilidades }))
 
 function PaginaParadas() {
-  const { paradas, compartilhadas, gerenciaveis } = Route.useLoaderData()
+  const dados = Route.useLoaderData()
+  const { gerenciaveis } = dados
   const router = useRouter()
+  const [{ paradas, compartilhadas }, removerParada] = useOptimistic(
+    { paradas: dados.paradas, compartilhadas: dados.compartilhadas },
+    (atuais, id: string) => ({
+      paradas: atuais.paradas.filter((p) => p.id !== id),
+      compartilhadas: atuais.compartilhadas.filter((p) => p.id !== id),
+    }),
+  )
+  const [, iniciar] = useTransition()
   const [busca, setBusca] = useState('')
   const [tipo, setTipo] = useState<TipoParadas>('todos')
   const [paradaEmEdicao, setParadaEmEdicao] = useState<ParadaPersonalizada | null>(null)
@@ -79,20 +88,21 @@ function PaginaParadas() {
     }
   }
 
-  async function excluir() {
+  function excluir() {
     if (!paradaParaExcluir) return
-    setSalvando(true)
-    try {
-      await excluirParadaCompartilhada({ data: { paradaId: paradaParaExcluir.id } })
-      if (paradaEmEdicao?.id === paradaParaExcluir.id) setParadaEmEdicao(null)
-      setParadaParaExcluir(null)
-      toast.success('Parada removida')
+    const { id } = paradaParaExcluir
+    if (paradaEmEdicao?.id === id) setParadaEmEdicao(null)
+    setParadaParaExcluir(null)
+    iniciar(async () => {
+      removerParada(id)
+      try {
+        await excluirParadaCompartilhada({ data: { paradaId: id } })
+        toast.success('Parada removida')
+      } catch (erro) {
+        toast.error(erro instanceof Error ? erro.message : 'Não foi possível remover a Parada.')
+      }
       await router.invalidate()
-    } catch (erro) {
-      toast.error(erro instanceof Error ? erro.message : 'Não foi possível remover a Parada.')
-    } finally {
-      setSalvando(false)
-    }
+    })
   }
 
   return (

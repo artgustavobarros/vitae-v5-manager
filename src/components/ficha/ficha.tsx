@@ -1,5 +1,5 @@
 import { useRouter } from '@tanstack/react-router'
-import { useMemo, type ReactNode } from 'react'
+import { useMemo, useOptimistic, useTransition, type ReactNode } from 'react'
 import { toast } from 'sonner'
 
 import { TermoRegra } from '#/components/consulta-regra'
@@ -68,8 +68,8 @@ export function FichaPersonagem({
   ficha,
   revisaoMarcas,
   acesso,
-  ressonanciaAtual,
-  compulsaoAtiva,
+  ressonanciaAtual: ressonanciaConfirmada,
+  compulsaoAtiva: compulsaoConfirmada,
   papelUsuario,
   barra,
 }: {
@@ -86,6 +86,25 @@ export function FichaPersonagem({
   barra: ReactNode
 }) {
   const router = useRouter()
+  const [{ ressonanciaAtual, compulsaoAtiva }, encerrarOtimista] = useOptimistic(
+    { ressonanciaAtual: ressonanciaConfirmada, compulsaoAtiva: compulsaoConfirmada },
+    (atuais, qual: 'ressonanciaAtual' | 'compulsaoAtiva') => ({ ...atuais, [qual]: null }),
+  )
+  const [, iniciar] = useTransition()
+
+  // Some na hora; se o servidor recusar, volta e o erro aparece.
+  function encerrar(qual: 'ressonanciaAtual' | 'compulsaoAtiva', acao: () => Promise<unknown>, sucesso: string) {
+    iniciar(async () => {
+      encerrarOtimista(qual)
+      try {
+        await acao()
+        toast.success(sucesso)
+      } catch (erro) {
+        toast.error(erro instanceof Error ? erro.message : 'Não foi possível encerrar.')
+      }
+      await router.invalidate()
+    })
+  }
   const marcasRecebidas = useMemo(() => marcasDe(ficha), [ficha])
   const sincronizacao = useMarcasSincronizadas(id, marcasRecebidas, revisaoMarcas)
   const { marcas } = sincronizacao
@@ -139,11 +158,8 @@ export function FichaPersonagem({
                 {papelUsuario === 'narrador' && (
                   <button
                     type="button"
-                    onClick={async () => {
-                      await encerrarRessonanciaPersonagemServer({ data: { personagemId: id } })
-                      toast.success('Ressonância encerrada.')
-                      router.invalidate()
-                    }}
+                    onClick={() => encerrar('ressonanciaAtual',
+                      () => encerrarRessonanciaPersonagemServer({ data: { personagemId: id } }), 'Ressonância encerrada.')}
                     className="ml-1 text-muted-foreground hover:text-foreground font-bold"
                     title="Encerrar Ressonância"
                   >
@@ -159,11 +175,8 @@ export function FichaPersonagem({
                 {papelUsuario === 'narrador' && (
                   <button
                     type="button"
-                    onClick={async () => {
-                      await encerrarCompulsaoPersonagemServer({ data: { personagemId: id } })
-                      toast.success('Compulsão encerrada.')
-                      router.invalidate()
-                    }}
+                    onClick={() => encerrar('compulsaoAtiva',
+                      () => encerrarCompulsaoPersonagemServer({ data: { personagemId: id } }), 'Compulsão encerrada.')}
                     className="ml-1 text-muted-foreground hover:text-foreground font-bold"
                     title="Encerrar Compulsão"
                   >

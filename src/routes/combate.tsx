@@ -29,7 +29,7 @@ import { Accessibility, defaultPreset } from '@dnd-kit/dom'
 import { OptimisticSortingPlugin } from '@dnd-kit/dom/sortable'
 import { DragDropProvider, DragOverlay, useDragDropManager, type DragEndEvent, type DragOverEvent } from '@dnd-kit/react'
 import { isSortable, useSortable } from '@dnd-kit/react/sortable'
-import { useCallback, useEffect, useMemo, useState, type ComponentProps } from 'react'
+import { useCallback, useEffect, useMemo, useOptimistic, useState, useTransition, type ComponentProps } from 'react'
 import { toast } from 'sonner'
 
 const pluginsCombate = [
@@ -97,6 +97,7 @@ import {
   type ParticipanteInimigo,
   type ParticipantePersonagem,
 } from '#/domain/combate'
+import { preverCombate, type AlteracaoOtimistaCombate } from '#/domain/combate-otimista'
 import type { Dano } from '#/domain/trilhas'
 import { listarModelosBestiario, salvarModeloBestiario } from '#/server/bestiario'
 import { listarPreCombates, salvarPreCombate, excluirPreCombate } from '#/server/pre-combate'
@@ -365,9 +366,9 @@ function CardInimigoIncapacitadoNarrador({
   onEditar,
 }: {
   part: ParticipanteInimigo
-  onAlterarDano: (id: string, tipo: 'vitalidade' | 'vontade', dano: Dano) => Promise<void>
-  onAlternarCondicao: (id: string, condId: string) => Promise<void>
-  onRemover: (id: string) => Promise<void>
+  onAlterarDano: (id: string, tipo: 'vitalidade' | 'vontade', dano: Dano) => void | Promise<void>
+  onAlternarCondicao: (id: string, condId: string) => void | Promise<void>
+  onRemover: (id: string) => void | Promise<void>
   onEditar: (part: ParticipanteInimigo) => void
 }) {
   const ehVampiro = part.categoria?.toLowerCase().includes('vampiro') ?? false
@@ -473,12 +474,12 @@ interface PropsCardConteudoNarrador {
   ehProximoTurno: boolean
   handleRef?: (el: HTMLElement | null) => void
   onEditarInimigo: (part: ParticipanteInimigo) => void
-  onAlternarRevelar: (id: string, revelar?: boolean) => Promise<void>
+  onAlternarRevelar: (id: string, revelar?: boolean) => void | Promise<void>
   onRemover: (id: string) => void
   onAlterarDanoInimigo: (partId: string, tipo: 'vitalidade' | 'vontade', novoDano: Dano) => void
   onAlterarDanoPersonagem: (personagemId: string, tipo: 'vitalidade' | 'vontade', novoDano: Dano) => void
   onAlterarFomePersonagem: (personagemId: string, novaFome: number) => void
-  onAlternarCondicao: (partId: string, condicaoId: string) => Promise<void>
+  onAlternarCondicao: (partId: string, condicaoId: string) => void | Promise<void>
 }
 
 function CardConteudoNarrador({
@@ -821,7 +822,7 @@ function CardParticipanteSortavel({
 // VISÃO DO NARRADOR
 // ==========================================
 export function VisaoNarrador({
-  combate,
+  combate: combateConfirmado,
   modelos,
   personagens,
   preCombates,
@@ -832,6 +833,25 @@ export function VisaoNarrador({
   preCombates: PreCombate[]
 }) {
   const router = useRouter()
+  const [combate, preverAlteracao] = useOptimistic(
+    combateConfirmado,
+    (estado: EstadoCombateNarrador | null, alteracao: AlteracaoOtimistaCombate) => preverCombate(estado, alteracao),
+  )
+  const [, iniciarTransicao] = useTransition()
+
+  // Mostra o resultado na hora; ao fim da transição vale o Combate confirmado (volta ao anterior se o servidor recusar).
+  function alterarOtimista(alteracao: AlteracaoOtimistaCombate, acao: () => Promise<unknown>, mensagemErro: string, aoConcluir?: () => void) {
+    iniciarTransicao(async () => {
+      preverAlteracao(alteracao)
+      try {
+        await acao()
+        aoConcluir?.()
+      } catch (err: unknown) {
+        toast.error(err instanceof Error ? err.message : mensagemErro)
+      }
+      await router.invalidate()
+    })
+  }
 
   const [mostrarParticipantes, setMostrarParticipantes] = useState(false)
   const [iniciandoCombate, setIniciandoCombate] = useState(false)
@@ -1083,22 +1103,12 @@ export function VisaoNarrador({
     await salvarEdicaoInimigo('instancia')
   }
 
-  async function handleAvancarTurno() {
-    try {
-      await avancarTurnoCombateServer()
-      router.invalidate()
-    } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Falha ao avançar turno.')
-    }
+  function handleAvancarTurno() {
+    alterarOtimista({ tipo: 'avancar-turno' }, () => avancarTurnoCombateServer(), 'Falha ao avançar turno.')
   }
 
-  async function handleVoltarTurno() {
-    try {
-      await voltarTurnoCombateServer()
-      router.invalidate()
-    } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Falha ao voltar turno.')
-    }
+  function handleVoltarTurno() {
+    alterarOtimista({ tipo: 'voltar-turno' }, () => voltarTurnoCombateServer(), 'Falha ao voltar turno.')
   }
 
   async function handleEncerrarCombate() {
@@ -1153,39 +1163,39 @@ export function VisaoNarrador({
     }
   }
 
-  async function handleRemoverParticipante(id: string) {
-    try {
-      await removerParticipanteCombateServer({ data: { participanteId: id } })
-      if (inimigoEmEdicao?.id === id) setInimigoEmEdicao(null)
-      router.invalidate()
-    } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Falha ao remover.')
+  function handleRemoverParticipante(id: string) {
+    alterarOtimista(
+      { tipo: 'remover', participanteId: id },
+      () => removerParticipanteCombateServer({ data: { participanteId: id } }),
+      'Falha ao remover.',
+      () => { if (inimigoEmEdicao?.id === id) setInimigoEmEdicao(null) },
+    )
+  }
+
+  function handleAlternarRevelar(id: string, revelar?: boolean) {
+    const participante = combate?.participantes.find((p) => p.id === id)
+    if (participante?.tipo === 'personagem') {
+      const novoValor = revelar ?? participante.revelarCondicao === false
+      alterarOtimista(
+        { tipo: 'revelar-personagem', participanteId: id, revelar: novoValor },
+        () => definirRevelarCondicaoCombateServer({ data: { participanteId: id, revelar: novoValor } }),
+        'Falha ao alternar visibilidade.',
+      )
+    } else {
+      alterarOtimista(
+        { tipo: 'revelar-inimigo', participanteId: id },
+        () => alternarRevelarVitalidadeCombateServer({ data: { participanteId: id } }),
+        'Falha ao alternar visibilidade.',
+      )
     }
   }
 
-  async function handleAlternarRevelar(id: string, revelar?: boolean) {
-    try {
-      const participante = combate?.participantes.find((p) => p.id === id)
-      if (participante?.tipo === 'personagem') {
-        await definirRevelarCondicaoCombateServer({ data: { participanteId: id, revelar: revelar ?? participante.revelarCondicao === false } })
-      } else {
-        await alternarRevelarVitalidadeCombateServer({ data: { participanteId: id } })
-      }
-      await router.invalidate()
-    } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Falha ao alternar visibilidade.')
-    }
-  }
-
-  async function handleAlternarCondicao(participanteId: string, condicaoId: string) {
-    try {
-      await alternarCondicaoParticipanteCombateServer({
-        data: { participanteId, condicaoId },
-      })
-      router.invalidate()
-    } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Falha ao alterar condição.')
-    }
+  function handleAlternarCondicao(participanteId: string, condicaoId: string) {
+    alterarOtimista(
+      { tipo: 'condicao', participanteId, condicaoId },
+      () => alternarCondicaoParticipanteCombateServer({ data: { participanteId, condicaoId } }),
+      'Falha ao alterar condição.',
+    )
   }
 
   async function handleAlterarDanoInimigo(
@@ -1217,45 +1227,37 @@ export function VisaoNarrador({
       return
     }
 
-    try {
-      await aplicarDanoInimigoCombateServer({
-        data: {
-          participanteId: id,
-          tipoTrilha,
-          dano: novoDano,
-          condicaoAdicionar,
-        },
-      })
-      router.invalidate()
-    } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Falha ao atualizar dano.')
-    }
+    alterarOtimista(
+      { tipo: 'dano-inimigo', participanteId: id, trilha: tipoTrilha, dano: novoDano, condicaoAdicionar },
+      () => aplicarDanoInimigoCombateServer({
+        data: { participanteId: id, tipoTrilha, dano: novoDano, condicaoAdicionar },
+      }),
+      'Falha ao atualizar dano.',
+    )
   }
 
-  async function handleAlterarDanoPersonagem(
+  function handleAlterarDanoPersonagem(
     personagemId: string,
     tipoTrilha: 'vitalidade' | 'vontade',
     novoDano: Dano,
   ) {
-    try {
-      const marcas =
-        tipoTrilha === 'vitalidade'
-          ? { danoVitalidade: novoDano }
-          : { danoVontade: novoDano }
-      await marcar({ data: { id: personagemId, marcas } })
-      router.invalidate()
-    } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Falha ao atualizar dano do personagem.')
-    }
+    const marcas =
+      tipoTrilha === 'vitalidade'
+        ? { danoVitalidade: novoDano }
+        : { danoVontade: novoDano }
+    alterarOtimista(
+      { tipo: 'dano-personagem', personagemId, trilha: tipoTrilha, dano: novoDano },
+      () => marcar({ data: { id: personagemId, marcas } }),
+      'Falha ao atualizar dano do personagem.',
+    )
   }
 
-  async function handleAlterarFomePersonagem(personagemId: string, novaFome: number) {
-    try {
-      await marcar({ data: { id: personagemId, marcas: { fome: novaFome } } })
-      router.invalidate()
-    } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Falha ao atualizar fome do personagem.')
-    }
+  function handleAlterarFomePersonagem(personagemId: string, novaFome: number) {
+    alterarOtimista(
+      { tipo: 'fome-personagem', personagemId, fome: novaFome },
+      () => marcar({ data: { id: personagemId, marcas: { fome: novaFome } } }),
+      'Falha ao atualizar fome do personagem.',
+    )
   }
 
   async function handleIniciarNovoCombate() {

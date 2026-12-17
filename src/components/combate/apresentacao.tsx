@@ -268,7 +268,7 @@ export function BadgesCondicoes({
   participanteId: string
   condicoes?: string[]
   podeEditar: boolean
-  onAlternarCondicao?: (participanteId: string, condicaoId: string) => Promise<void>
+  onAlternarCondicao?: (participanteId: string, condicaoId: string) => void | Promise<void>
   ehVampiro?: boolean
 }) {
   const [salvandoId, setSalvandoId] = useState<string | null>(null)
