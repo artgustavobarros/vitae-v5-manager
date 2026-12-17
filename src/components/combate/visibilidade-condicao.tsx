@@ -5,7 +5,7 @@ import { Button } from '#/components/ui/button'
 
 export function BotaoVisibilidadeCondicao({ revelada, onAlterar }: {
   revelada: boolean
-  onAlterar: (revelar: boolean) => Promise<void>
+  onAlterar: (revelar: boolean) => void | Promise<void>
 }) {
   const [salvando, setSalvando] = useState(false)
   const acao = revelada ? 'Ocultar Condição do público' : 'Mostrar Condição ao público'

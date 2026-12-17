@@ -6,7 +6,7 @@ import { casaBusca } from '#/domain/catalogo/busca'
 import { SelectMultiplo } from '#/components/ui/select-multiplo'
 import { Link, useRouter } from '@tanstack/react-router'
 import { Plus, Trash2, Edit3, ShieldAlert, Copy, Search, ArrowLeft, Check } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useMemo, useOptimistic, useState, useTransition } from 'react'
 import { toast } from 'sonner'
 
 import { EditorFichaAntagonistaCompleta, ResumoFichaAntagonistaCompleta } from '#/components/ficha-antagonista-completa'
@@ -60,11 +60,18 @@ import {
   salvarModeloBestiario,
 } from '#/server/bestiario'
 
-export function PaginaAntagonistas({ modelos, modoAprovacao = false }: {
+type AlteracaoModelo = { tipo: 'excluir'; id: string } | { tipo: 'revisar'; id: string; status: StatusRevisaoBestiario }
+
+export function PaginaAntagonistas({ modelos: modelosConfirmados, modoAprovacao = false }: {
   modelos: (EdicaoModeloBestiario & { fonte?: FonteModeloBestiario | null })[]
   modoAprovacao?: boolean
 }) {
   const router = useRouter()
+  const [modelos, alterarModelo] = useOptimistic(modelosConfirmados, (atuais, alteracao: AlteracaoModelo) =>
+    alteracao.tipo === 'excluir'
+      ? atuais.filter((m) => m.id !== alteracao.id)
+      : atuais.map((m) => m.id === alteracao.id ? { ...m, revisao: { status: alteracao.status, nota: m.revisao?.nota ?? '' } } : m))
+  const [, iniciar] = useTransition()
 
   const [dialogAberto, setDialogAberto] = useState(false)
   const [modeloEmEdicao, setModeloEmEdicao] = useState<EdicaoModeloBestiario | null>(null)
@@ -163,29 +170,34 @@ export function PaginaAntagonistas({ modelos, modoAprovacao = false }: {
     }
   }
 
-  async function handleExcluir() {
-    if (!modeloParaExcluir?.id) return
-    try {
-      await excluirModeloBestiario({ data: { id: modeloParaExcluir.id } })
-      setModeloParaExcluir(null)
+  function handleExcluir() {
+    const id = modeloParaExcluir?.id
+    if (!id) return
+    setModeloParaExcluir(null)
+    iniciar(async () => {
+      alterarModelo({ tipo: 'excluir', id })
+      try {
+        await excluirModeloBestiario({ data: { id } })
+      } catch (err: unknown) {
+        toast.error(err instanceof Error ? err.message : 'Falha ao excluir modelo.')
+      }
       await router.invalidate()
-    } catch (err: unknown) {
-      alert(err instanceof Error ? err.message : 'Falha ao excluir modelo.')
-    }
+    })
   }
 
-  async function revisar(m: EdicaoModeloBestiario, status: StatusRevisaoBestiario) {
-    if (!m.id) return
-    setAtualizandoRevisao(true)
-    try {
-      await registrarRevisaoModelo({ data: { id: m.id, revisao: { status, nota: m.revisao?.nota ?? '' } } })
+  function revisar(m: EdicaoModeloBestiario, status: StatusRevisaoBestiario) {
+    const id = m.id
+    if (!id) return
+    iniciar(async () => {
+      alterarModelo({ tipo: 'revisar', id, status })
+      try {
+        await registrarRevisaoModelo({ data: { id, revisao: { status, nota: m.revisao?.nota ?? '' } } })
+        toast.success(`${m.nome}: ${ROTULOS_REVISAO_BESTIARIO[status]}`)
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : 'Falha ao registrar revisão.')
+      }
       await router.invalidate()
-      toast.success(`${m.nome}: ${ROTULOS_REVISAO_BESTIARIO[status]}`)
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Falha ao registrar revisão.')
-    } finally {
-      setAtualizandoRevisao(false)
-    }
+    })
   }
 
   async function concluirRevisao() {

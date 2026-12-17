@@ -1,6 +1,6 @@
 import { useRouter } from '@tanstack/react-router'
 import { Bot, Copy } from 'lucide-react'
-import { useState } from 'react'
+import { useOptimistic, useState, useTransition } from 'react'
 import { toast } from 'sonner'
 
 import {
@@ -30,7 +30,25 @@ const formatarData = (data: Date) =>
 const mensagemErro = (erro: unknown) => (erro instanceof Error ? erro.message : 'Não foi possível alterar os agentes.')
 
 /** Agentes do Narrador conectados à API, cada um com nome e Token de Agente próprios. */
-export function AgentesConectados({ agentes }: { agentes: AgenteDaConta[] }) {
+export function AgentesConectados({ agentes: confirmados }: { agentes: AgenteDaConta[] }) {
+  const router = useRouter()
+  const [agentes, removerAgente] = useOptimistic(confirmados, (atuais, id: string) => atuais.filter((a) => a.id !== id))
+  const [, iniciar] = useTransition()
+
+  // O agente some da lista na hora; se o servidor recusar, ele volta e o erro aparece.
+  function desconectar(agente: AgenteDaConta) {
+    iniciar(async () => {
+      removerAgente(agente.id)
+      try {
+        await revogarTokenAgente({ data: { id: agente.id } })
+        toast.success(`${agente.nome} desconectado`)
+      } catch (erro) {
+        toast.error(mensagemErro(erro))
+      }
+      await router.invalidate()
+    })
+  }
+
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
@@ -45,7 +63,7 @@ export function AgentesConectados({ agentes }: { agentes: AgenteDaConta[] }) {
         ? <p className="text-sm">Nenhum agente conectado.</p>
         : (
           <ul className="flex flex-col divide-y rounded-md border">
-            {agentes.map((agente) => <ItemAgente key={agente.id} agente={agente} />)}
+            {agentes.map((agente) => <ItemAgente key={agente.id} agente={agente} onDesconectar={() => desconectar(agente)} />)}
           </ul>
         )}
       <div>
@@ -55,23 +73,7 @@ export function AgentesConectados({ agentes }: { agentes: AgenteDaConta[] }) {
   )
 }
 
-function ItemAgente({ agente }: { agente: AgenteDaConta }) {
-  const router = useRouter()
-  const [ocupado, setOcupado] = useState(false)
-
-  async function desconectar() {
-    setOcupado(true)
-    try {
-      await revogarTokenAgente({ data: { id: agente.id } })
-      toast.success(`${agente.nome} desconectado`)
-      await router.invalidate()
-    } catch (erro) {
-      toast.error(mensagemErro(erro))
-    } finally {
-      setOcupado(false)
-    }
-  }
-
+function ItemAgente({ agente, onDesconectar }: { agente: AgenteDaConta; onDesconectar: () => void }) {
   return (
     <li className="flex flex-wrap items-center justify-between gap-4 px-4 py-3">
       <div className="flex min-w-0 flex-col gap-1">
@@ -82,7 +84,7 @@ function ItemAgente({ agente }: { agente: AgenteDaConta }) {
       </div>
       <AlertDialog>
         <AlertDialogTrigger asChild>
-          <Button variant="outline" size="sm" disabled={ocupado} aria-label={`Desconectar ${agente.nome}`}>Desconectar</Button>
+          <Button variant="outline" size="sm" aria-label={`Desconectar ${agente.nome}`}>Desconectar</Button>
         </AlertDialogTrigger>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -91,7 +93,7 @@ function ItemAgente({ agente }: { agente: AgenteDaConta }) {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction variant="destructive" onClick={() => void desconectar()}>Desconectar</AlertDialogAction>
+            <AlertDialogAction variant="destructive" onClick={onDesconectar}>Desconectar</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

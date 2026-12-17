@@ -1,4 +1,5 @@
 import { createFileRoute, redirect, useRouter } from '@tanstack/react-router'
+import { useOptimistic, useTransition } from 'react'
 import { toast } from 'sonner'
 
 import { BarraApp } from '#/components/barra-app'
@@ -27,19 +28,23 @@ function TelaFicha() {
   const { usuario } = Route.useRouteContext()
   const personagem = Route.useLoaderData()
   const router = useRouter()
+  const [fixado, definirFixado] = useOptimistic(personagem.fixado)
+  const [, iniciar] = useTransition()
 
   const ehPdnAtivo = usuario.papel === 'narrador' && personagem.pdn && personagem.status === 'ativo'
 
-  async function alternarFixacao() {
-    try {
-      await alternarFixarPdn({
-        data: { id: personagem.id, fixado: !personagem.fixado },
-      })
-      toast.success(personagem.fixado ? 'PdN desafixado do Painel' : 'PdN fixado no Painel')
-      router.invalidate()
-    } catch {
-      toast.error('Não foi possível alterar a fixação do PdN.')
-    }
+  function alternarFixacao() {
+    const novoValor = !fixado
+    iniciar(async () => {
+      definirFixado(novoValor)
+      try {
+        await alternarFixarPdn({ data: { id: personagem.id, fixado: novoValor } })
+        toast.success(novoValor ? 'PdN fixado no Painel' : 'PdN desafixado do Painel')
+      } catch {
+        toast.error('Não foi possível alterar a fixação do PdN.')
+      }
+      await router.invalidate()
+    })
   }
 
   const acoes: AcaoTela[] = [{
@@ -67,11 +72,11 @@ function TelaFicha() {
               />
               {ehPdnAtivo && (
                 <Button
-                  variant={personagem.fixado ? 'secondary' : 'outline'}
+                  variant={fixado ? 'secondary' : 'outline'}
                   size="sm"
                   onClick={alternarFixacao}
                 >
-                  {personagem.fixado ? 'Desafixar do Painel' : 'Fixar no Painel'}
+                  {fixado ? 'Desafixar do Painel' : 'Fixar no Painel'}
                 </Button>
               )}
             </div>

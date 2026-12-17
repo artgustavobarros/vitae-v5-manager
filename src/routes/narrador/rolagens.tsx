@@ -1,6 +1,6 @@
 import { createFileRoute, redirect, useRouter } from '@tanstack/react-router'
 import { Dices, Sparkles, AlertOctagon, X } from 'lucide-react'
-import { useState } from 'react'
+import { useOptimistic, useState, useTransition } from 'react'
 import { toast } from 'sonner'
 
 import { BarraApp } from '#/components/barra-app'
@@ -51,8 +51,14 @@ export const Route = createFileRoute('/narrador/rolagens')({
 })
 
 function PaginaSorteios() {
-  const personagens = Route.useLoaderData()
+  const confirmados = Route.useLoaderData()
   const router = useRouter()
+  const [personagens, encerrarOtimista] = useOptimistic(
+    confirmados,
+    (atuais, { id, qual }: { id: string; qual: 'ressonanciaAtual' | 'compulsaoAtiva' }) =>
+      atuais.map((p) => p.id === id ? { ...p, [qual]: null } : p),
+  )
+  const [, iniciar] = useTransition()
 
   // Estados dos Sorteios
   const [tipoRessonancia, setTipoRessonancia] = useState<TipoRessonancia | 'aleatorio'>('aleatorio')
@@ -189,24 +195,27 @@ function PaginaSorteios() {
     }
   }
 
-  async function handleEncerrarRessonancia(personagemId: string) {
-    try {
-      await encerrarRessonanciaPersonagemServer({ data: { personagemId } })
-      toast.success('Ressonância encerrada.')
-      router.invalidate()
-    } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Falha ao encerrar ressonância.')
-    }
+  function encerrarAtual(id: string, qual: 'ressonanciaAtual' | 'compulsaoAtiva', acao: () => Promise<unknown>, sucesso: string, falha: string) {
+    iniciar(async () => {
+      encerrarOtimista({ id, qual })
+      try {
+        await acao()
+        toast.success(sucesso)
+      } catch (err: unknown) {
+        toast.error(err instanceof Error ? err.message : falha)
+      }
+      await router.invalidate()
+    })
   }
 
-  async function handleEncerrarCompulsao(personagemId: string) {
-    try {
-      await encerrarCompulsaoPersonagemServer({ data: { personagemId } })
-      toast.success('Compulsão encerrada.')
-      router.invalidate()
-    } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Falha ao encerrar compulsão.')
-    }
+  function handleEncerrarRessonancia(personagemId: string) {
+    encerrarAtual(personagemId, 'ressonanciaAtual', () => encerrarRessonanciaPersonagemServer({ data: { personagemId } }),
+      'Ressonância encerrada.', 'Falha ao encerrar ressonância.')
+  }
+
+  function handleEncerrarCompulsao(personagemId: string) {
+    encerrarAtual(personagemId, 'compulsaoAtiva', () => encerrarCompulsaoPersonagemServer({ data: { personagemId } }),
+      'Compulsão encerrada.', 'Falha ao encerrar compulsão.')
   }
 
   return (
